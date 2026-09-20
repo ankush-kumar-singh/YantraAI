@@ -36,4 +36,8 @@ public class ChatService {
     public boolean chatExists(String username, UserRole userRole, String chatId) {
         return chatRepository.existsByUsernameAndUserRoleAndChatId(username, userRole, chatId);
     }
+
+    public void deleteChat(String username, UserRole userRole, String chatId) {
+        chatRepository.deleteByUsernameAndUserRoleAndChatId(username, userRole, chatId);
+    }
 }

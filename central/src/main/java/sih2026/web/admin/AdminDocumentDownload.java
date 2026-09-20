@@ -30,6 +30,7 @@ public class AdminDocumentDownload {
 
     @GetMapping("/admin/download/{documentId}")
     public ResponseEntity<Resource> downloadFile(@PathVariable("documentId") String documentId) {
+        IO.println(documentId);
 
         if (documentId.isBlank()) {
             return ResponseEntity.badRequest().build();

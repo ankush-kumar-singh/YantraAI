@@ -19,4 +19,6 @@ public interface ChatRepository extends JpaRepository<Chat, Long> {
     List<Chat> findAllByUsername(String username);
 
     boolean existsByUsernameAndUserRoleAndChatId(String username, UserRole userRole, String chatId);
+
+    void deleteByUsernameAndUserRoleAndChatId(String username, UserRole userRole, String chatId);
 }

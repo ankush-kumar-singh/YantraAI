@@ -16,6 +16,7 @@
 
 /history/chats                            => Get all chat history description [GET]
 /history/chat/{xyz}                       => Get history of chat "xyz" [GET]
+/history/chat/{xyz}                       => Delete history of chat with id "xyz" [DELETE]
 
 /user/event                               => Chat event receiving url, subscribe it      (Websocket)
 /topic/notice/{xyz}                       => Url for receiving notices of department "xyz", subscribe it      (Websocket)

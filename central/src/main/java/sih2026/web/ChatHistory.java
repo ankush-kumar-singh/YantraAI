@@ -11,12 +11,10 @@ package sih2026.web;
  */
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import sih2026.UniversalErrorJSON;
 import sih2026.database.chat.*;
 import sih2026.database.user.UserRole;
@@ -58,9 +56,10 @@ public class ChatHistory {
     }
 
     @GetMapping("/chat/{id}")
-    public String getChats(@PathVariable(value = "id") String chatId, Authentication authentication) {
+    public String getChat(@PathVariable(value = "id") String chatId, Authentication authentication) {
 
         String username = authentication.getName();
+
         try {
             String role = authentication.getAuthorities()
                     .stream()
@@ -86,6 +85,27 @@ public class ChatHistory {
             return jsonParser.writeValueAsString(base64EncodedChat);
         } catch (Exception e) {
             return UniversalErrorJSON.getErrorJSON("Failed to retrieve chat.");
+        }
+    }
+
+    @DeleteMapping("/chat/{chatId}")
+    public ResponseEntity<Void> deleteChat(@PathVariable("chatId") String chatId, Authentication authentication) {
+        try {
+            String username = authentication.getName();
+            String role = authentication.getAuthorities()
+                    .stream()
+                    .map(GrantedAuthority::getAuthority)
+                    .map(r -> r != null && r.startsWith("ROLE_") ? r.substring(5) : r)
+                    .findFirst()
+                    .orElse(null);
+
+            UserRole userRole = UserRole.valueOf(role);
+
+            chatService.deleteChat(username, userRole, chatId);
+            chatStorageHandler.deleteChat(username, userRole, chatId);
+            return ResponseEntity.ok().build();
+        } catch (Exception _) {
+            return ResponseEntity.badRequest().build();
         }
     }
 

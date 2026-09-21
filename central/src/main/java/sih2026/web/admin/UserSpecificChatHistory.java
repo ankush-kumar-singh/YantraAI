@@ -50,7 +50,7 @@ public class UserSpecificChatHistory {
             List<Chat> chats = chatService.getAllChats(username);
             List<ChatHistory.ChatHistoryMessage> chatHistoryMessages = new LinkedList<>();
             chats.forEach(chat ->
-                    chatHistoryMessages.add(new ChatHistory.ChatHistoryMessage(chat.getChatId(), chat.getDescription()))
+                    chatHistoryMessages.add(new ChatHistory.ChatHistoryMessage(chat.getChatId(), chat.getDescription(), chat.getCreationTime().toString()))
             );
             ChatHistory.ChatHistoryFormat chatHistoryFormat = new ChatHistory.ChatHistoryFormat(chatHistoryMessages);
             return jsonParser.writeValueAsString(chatHistoryFormat);

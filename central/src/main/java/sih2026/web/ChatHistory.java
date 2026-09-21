@@ -46,7 +46,7 @@ public class ChatHistory {
             List<Chat> chats = chatService.getAllChats(username);
             List<ChatHistoryMessage> chatHistoryMessages = new LinkedList<>();
             chats.forEach(chat ->
-                    chatHistoryMessages.add(new ChatHistoryMessage(chat.getChatId(), chat.getDescription()))
+                    chatHistoryMessages.add(new ChatHistoryMessage(chat.getChatId(), chat.getDescription(), chat.getCreationTime().toString()))
             );
             ChatHistoryFormat chatHistoryFormat = new ChatHistoryFormat(chatHistoryMessages);
             return jsonParser.writeValueAsString(chatHistoryFormat);
@@ -88,7 +88,7 @@ public class ChatHistory {
         }
     }
 
-    @DeleteMapping("/chat/{chatId}")
+    @DeleteMapping("/chatt/{chatId}")
     public ResponseEntity<Void> deleteChat(@PathVariable("chatId") String chatId, Authentication authentication) {
         try {
             String username = authentication.getName();
@@ -104,12 +104,13 @@ public class ChatHistory {
             chatService.deleteChat(username, userRole, chatId);
             chatStorageHandler.deleteChat(username, userRole, chatId);
             return ResponseEntity.ok().build();
-        } catch (Exception _) {
+        } catch (Exception e) {
+            e.printStackTrace();
             return ResponseEntity.badRequest().build();
         }
     }
 
-    public record ChatHistoryMessage(String chat_id, String description) {
+    public record ChatHistoryMessage(String chat_id, String description, String creation_time) {
     }
 
     public record ChatHistoryFormat(List<ChatHistoryMessage> chats) {

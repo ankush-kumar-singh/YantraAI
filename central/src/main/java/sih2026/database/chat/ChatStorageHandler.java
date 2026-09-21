@@ -112,12 +112,15 @@ public class ChatStorageHandler {
         }
     }
 
-    public void deleteChat(String username, UserRole userRole, String chatId) throws Exception {
-        Path chatFilePath = getChatFilePath(username, userRole, chatId);
-        Path chatSummaryFilePath = getChatSummaryFilePath(username, userRole, chatId);
-        Files.delete(chatFilePath);
-        Files.delete(chatSummaryFilePath);
-        Files.delete(chatFilePath.getParent());
+    public void deleteChat(String username, UserRole userRole, String chatId) {
+        try {
+            Path chatFilePath = getChatFilePath(username, userRole, chatId);
+            Path chatSummaryFilePath = getChatSummaryFilePath(username, userRole, chatId);
+            Files.delete(chatFilePath);
+            Files.delete(chatSummaryFilePath);
+            Files.delete(chatFilePath.getParent());
+        } catch (Exception _) {
+        }
     }
 
     record InternalChatMessageFormat(boolean is_user, String message_id, String base64_message,

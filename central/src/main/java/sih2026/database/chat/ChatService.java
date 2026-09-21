@@ -10,6 +10,7 @@ package sih2026.database.chat;
  * https://github.com/anonymous6291/sih2026
  */
 
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 import sih2026.database.user.UserRole;
 
@@ -37,6 +38,7 @@ public class ChatService {
         return chatRepository.existsByUsernameAndUserRoleAndChatId(username, userRole, chatId);
     }
 
+    @Transactional
     public void deleteChat(String username, UserRole userRole, String chatId) {
         chatRepository.deleteByUsernameAndUserRoleAndChatId(username, userRole, chatId);
     }

@@ -10,6 +10,7 @@ package sih2026.database.rag;
  * https://github.com/anonymous6291/sih2026
  */
 
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 import sih2026.database.user.UserRole;
 
@@ -28,6 +29,7 @@ public class RagDocumentService {
         ragDocumentRepository.save(ragDocument);
     }
 
+    @Transactional
     public void removeDocument(UserRole userRole, String documentId) {
         ragDocumentRepository.deleteByUserRoleAndDocumentId(userRole, documentId);
     }

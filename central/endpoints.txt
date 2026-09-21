@@ -55,6 +55,8 @@
 /admin/getprofile/{xyz}                   => Get profile of user with username "xyz" [GET]
 
 /admin/issuenotice/{xyz}                  => Issue notice to department "xyz" or all departments if "xyz" == "all" [POST]
+/admin/issuednotices                      => List of all issued notices to all departments [GET]
+/admin/deletenotice/{department}/{xyz}    => Delete notice with id "xyz" issued to department "department" [DELETE]
 
 /admin/departments                        => Get all departments [GET]
 /admin/department/{xyz}/users             => Get "xyz" department's all users [GET]

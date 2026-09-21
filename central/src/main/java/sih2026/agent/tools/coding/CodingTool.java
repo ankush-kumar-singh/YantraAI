@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import sih2026.agent.tools.Tool;
 import sih2026.agent.tools.ToolManager;
+import sih2026.agent.tools.documentparser.DocumentParserTool;
 import sih2026.database.document.DocumentStorageManager;
 import sih2026.database.user.UserRole;
 
@@ -25,6 +26,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.Duration;
 import java.util.Base64;
@@ -60,16 +62,20 @@ public class CodingTool implements Tool {
             
             """.replaceAll("\\{name}", TOOL_NAME);
     private static final String RUNNING_DESCRIPTION = "Using Coding tool....";
+
     private final ObjectMapper jsonParser;
     private final DocumentStorageManager documentStorageManager;
     private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
     private final Base64.Encoder base64Encoder = Base64.getEncoder();
     private final Base64.Decoder base64Decoder = Base64.getDecoder();
+    private final DocumentParserTool documentParserTool;
+
     @Value("${coding_tool.url}")
     private String codingToolUrl;
 
-    CodingTool(ToolManager toolManager, DocumentStorageManager documentStorageManager) {
+    CodingTool(ToolManager toolManager, DocumentStorageManager documentStorageManager, DocumentParserTool documentParserTool) {
         this.documentStorageManager = documentStorageManager;
+        this.documentParserTool = documentParserTool;
         toolManager.registerTool(TOOL_NAME, this);
         jsonParser = new ObjectMapper();
         jsonParser.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
@@ -119,19 +125,21 @@ public class CodingTool implements Tool {
     }
 
     private DocumentNameAndData getDocumentNameData(String username, UserRole userRole, String documentId) throws Exception {
-        DocumentStorageManager.DocumentNameAndPath documentNameAndPath =
-                documentStorageManager.getDocumentNameAndPath(username, userRole, documentId);
+        DocumentStorageManager.DocumentData documentData =
+                documentStorageManager.getDocumentData(username, userRole, documentId);
 
-        if (documentNameAndPath == null) {
+        if (documentData == null) {
             return null;
         }
 
+        String documentDataString = documentParserTool.readFile(documentData.document_path(), documentData.mime_type());
+
         String encodedData =
                 base64Encoder.encodeToString(
-                        Files.readAllBytes(documentNameAndPath.documentPath())
+                        documentDataString.getBytes(StandardCharsets.UTF_8)
                 );
 
-        return new DocumentNameAndData(documentNameAndPath.documentName(), encodedData);
+        return new DocumentNameAndData(documentData.document_name(), encodedData);
     }
 
     private CodingToolResponse processCodingToolRequest(CodingToolRequest codingToolRequest) throws Exception {

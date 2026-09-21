@@ -64,8 +64,11 @@ public class RagRequestManager {
             }
 
             if (stringBuilder.isEmpty()) {
+                IO.println("Done");
                 return ResponseEntity.ok("Done");
             }
+
+            IO.println(stringBuilder.toString());
 
             return ResponseEntity
                     .badRequest()

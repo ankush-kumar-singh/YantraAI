@@ -41,10 +41,12 @@ public class RagManager {
 
                 throw new RuntimeException();
             } catch (Exception e) {
+                e.printStackTrace();
                 ragDocumentStorageService.deleteDocument(userRole, nameIdPathMimeType.documentId());
                 return false;
             }
-        } catch (Exception _) {
+        } catch (Exception e) {
+            e.printStackTrace();
             return false;
         }
     }

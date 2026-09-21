@@ -10,6 +10,7 @@ package sih2026.database.rag;
  * https://github.com/anonymous6291/sih2026
  */
 
+import org.apache.tika.Tika;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import sih2026.database.user.UserRole;
@@ -22,6 +23,7 @@ import java.util.UUID;
 @Service
 public class RagDocumentStorageService {
     private static final String STORAGE_PATH = "rag/";
+    private final Tika tika = new Tika();
     private final RagDocumentService ragDocumentService;
 
     public RagDocumentStorageService(RagDocumentService ragDocumentService) {
@@ -46,16 +48,19 @@ public class RagDocumentStorageService {
 
             Path filePath = getDocumentStoragePath(userRole, documentId);
 
+            Files.createDirectories(filePath.getParent());
+
             String fileName = sanitizeFileName(multipartFile.getOriginalFilename());
 
             multipartFile.transferTo(filePath);
 
-            String mimeType = Files.probeContentType(filePath);
+            String mimeType = tika.detect(filePath);
 
-            ragDocumentService.addDocument(userRole, documentId, fileName, mimeType);
+            ragDocumentService.addDocument(userRole, fileName, documentId, mimeType);
 
             return new DocumentNameIdPathMimeType(fileName, documentId, filePath, mimeType);
         } catch (Exception e) {
+            e.printStackTrace();
             return null;
         }
     }

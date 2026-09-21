@@ -81,13 +81,17 @@
                     {
                         "chat_id" : "chat id1",
 
-                        "description" : "short description of the chat"
+                        "description" : "short description of the chat",
+
+                        "creation_time" : "creation time of the chat"
                     },
 
                     {
                         "chat_id" : "chat id2",
 
-                        "description" : "short description of the chat"
+                        "description" : "short description of the chat",
+
+                        "creation_time" : "creation time of the chat"
                     }
     ]
 }

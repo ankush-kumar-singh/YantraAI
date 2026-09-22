@@ -11,6 +11,7 @@ package sih2026.database.notice;
  */
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import sih2026.database.user.UserRole;
 
 import java.util.List;
@@ -23,4 +24,9 @@ public interface NoticeRepository extends JpaRepository<Notice, Long> {
     List<Notice> findAllByUsernameAndUserRoleAndSeen(String username, UserRole userRole, boolean seen);
 
     Optional<Notice> findByUsernameAndUserRoleAndNoticeId(String username, UserRole userRole, String noticeId);
+
+    @Query("SELECT DISTINCT notice.userRole AS userRole, notice.noticeId AS noticeId FROM Notice notice")
+    List<UserRoleNoticeIdProjection> findAllUniqueUserRoleAndNoticeIdPair();
+
+    long deleteAllByUserRoleAndNoticeId(UserRole userRole, String noticeId);
 }

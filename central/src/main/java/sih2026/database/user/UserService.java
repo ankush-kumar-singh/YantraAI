@@ -10,6 +10,7 @@ package sih2026.database.user;
  * https://github.com/anonymous6291/sih2026
  */
 
+import jakarta.transaction.Transactional;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -42,6 +43,7 @@ public class UserService {
         userRepository.save(user);
     }
 
+    @Transactional
     public boolean removeUserByUsername(String username) {
         return userRepository.deleteByUsername(username) > 0;
     }

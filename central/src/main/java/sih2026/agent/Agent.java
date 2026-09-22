@@ -302,7 +302,7 @@ public class Agent {
 
         List<Message> newMessages = new LinkedList<>();
 
-        newMessages.add(new Message("summary", response.content()));
+        newMessages.add(new Message("user", response.content()));
 
         return new Conversation(newMessages);
     }

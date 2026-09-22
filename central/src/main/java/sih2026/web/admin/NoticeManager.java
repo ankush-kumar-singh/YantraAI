@@ -14,6 +14,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import sih2026.database.notice.NoticeService;
+import sih2026.database.notice.UserRoleNoticeIdProjection;
 import sih2026.database.user.UserRole;
 import sih2026.database.user.UserService;
 import sih2026.websocket.event.UserEventSender;
@@ -22,13 +23,13 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-public class IssueNotice {
+public class NoticeManager {
     private final UserService userService;
     private final NoticeService noticeService;
     private final UserEventSender userEventSender;
     private final ObjectMapper jsonParser = new ObjectMapper();
 
-    public IssueNotice(UserService userService, NoticeService noticeService, UserEventSender userEventSender) {
+    public NoticeManager(UserService userService, NoticeService noticeService, UserEventSender userEventSender) {
         this.userService = userService;
         this.noticeService = noticeService;
         this.userEventSender = userEventSender;
@@ -70,6 +71,45 @@ public class IssueNotice {
         userEventSender.sentNoticeToDepartment(userRole, noticeIssueFormatString);
     }
 
+    @GetMapping("/admin/issuednotices")
+    public ResponseEntity<String> getAllIssuedNotices() {
+        try {
+            List<UserRoleNoticeIdProjection> notices = noticeService.getAllNoticesForAllDepartments();
+
+            List<NoticeDepartmentIdPair> departmentIdPairs = notices
+                    .stream()
+                    .map(notice -> new NoticeDepartmentIdPair(
+                                    notice.getUserRole(),
+                                    notice.getNoticeId()
+                            )
+                    )
+                    .toList();
+
+            return ResponseEntity.ok(
+                    jsonParser.writeValueAsString(
+                            new NoticesList(departmentIdPairs)
+                    )
+            );
+        } catch (Exception _) {
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+
+    @DeleteMapping("/admin/deletenotice/{department}/{noticeId}")
+    public ResponseEntity<Void> deleteNoticeInDepartment(@PathVariable("department") String department, @PathVariable("noticeId") String noticeId) {
+        try {
+            UserRole userRole = UserRole.valueOf(department);
+
+            if (noticeService.deleteNoticeForDepartment(userRole, noticeId)) {
+                return ResponseEntity.ok().build();
+            }
+
+            return ResponseEntity.notFound().build();
+        } catch (Exception _) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
     // Remove
     @GetMapping("/send/{xyz}")
     public ResponseEntity<String> sendNotice(@PathVariable("xyz") String xyz) {
@@ -96,5 +136,11 @@ public class IssueNotice {
     }
 
     public record NoticeIssueFormat(String notice_id, String description) {
+    }
+
+    public record NoticeDepartmentIdPair(String user_role, String notice_id) {
+    }
+
+    public record NoticesList(List<NoticeDepartmentIdPair> notices) {
     }
 }

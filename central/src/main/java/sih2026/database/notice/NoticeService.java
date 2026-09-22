@@ -10,6 +10,7 @@ package sih2026.database.notice;
  * https://github.com/anonymous6291/sih2026
  */
 
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 import sih2026.database.user.UserRole;
 
@@ -72,6 +73,10 @@ public class NoticeService {
         );
     }
 
+    public List<UserRoleNoticeIdProjection> getAllNoticesForAllDepartments() {
+        return noticeRepository.findAllUniqueUserRoleAndNoticeIdPair();
+    }
+
     public void issueNotice(String username, UserRole userRole, String noticeId, String description, String message) {
         Notice notice = new Notice(
                 username,
@@ -83,6 +88,11 @@ public class NoticeService {
         );
 
         noticeRepository.save(notice);
+    }
+
+    @Transactional
+    public boolean deleteNoticeForDepartment(UserRole userRole, String noticeId) {
+        return noticeRepository.deleteAllByUserRoleAndNoticeId(userRole, noticeId) > 0;
     }
 
     public record NoticeInfo(String notice_id, String description, String message, boolean seen, String time) {

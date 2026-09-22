@@ -81,13 +81,17 @@
                     {
                         "chat_id" : "chat id1",
 
-                        "description" : "short description of the chat"
+                        "description" : "short description of the chat",
+
+                        "creation_time" : "creation time of the chat"
                     },
 
                     {
                         "chat_id" : "chat id2",
 
-                        "description" : "short description of the chat"
+                        "description" : "short description of the chat",
+
+                        "creation_time" : "creation time of the chat"
                     }
     ]
 }
@@ -523,13 +527,13 @@ Error:
                         {
                             "document_name", "java.pdf",
 
-                            "base64_data" : "64Be78sese456458ew......"
+                            "base64_data" : "base64 encoded data of the contents extracted from the document"
                         },
 
                         {
                             "document_name", "python.pdf",
 
-                            "base64_data" : "64Be78sese456458ew......"
+                            "base64_data" : "base64 encoded data of the contents extracted from the document"
                         }
     ]
 }
@@ -557,5 +561,79 @@ Error:
 
                             "base64_data" : "64Be78sese456458ew......"
                         }
+    ]
+}
+
+
+
+############################################################################################################################################
+#                                                    Execute Code (request)   [/execute]                                                   #
+############################################################################################################################################
+
+{
+    "language" : "java or python",
+
+    "base64_code" : "base64 encoded code",
+
+    "documents" : [
+                        {
+                            "document_name" : "abc.pdf",
+
+                            "document_id" : "document's id"
+                        },
+
+                        {
+                            "document_name" : "xyz.pdf",
+
+                            "document_id" : "document's id"
+                        }
+    ]
+}
+
+
+
+############################################################################################################################################
+#                                                        Execute Code (response)                                                           #
+############################################################################################################################################
+
+{
+    "error" : false,
+
+    "message" : "error message",
+
+    "output" : {
+                    "executorIntermediateOutputs" : [
+                                                        {
+                                                            "error" : false,
+                                                            "base64_message" : "base64 encoded output"
+                                                        },
+
+                                                        {
+                                                            "error" : true,
+                                                            "base64_message" : "base64 encoded output"
+                                                        },
+                    ]
+    }
+}
+
+
+
+############################################################################################################################################
+#                                       List all issued notices (response)  [/admin/issuednotices]                                         #
+############################################################################################################################################
+
+{
+    "notices" : [
+                    {
+                        "user_role" : "role of the user like ADMIN",
+
+                        "notice_id" : "id of the issued notice"
+                    },
+
+                    {
+                        "user_role" : "role of the user like ADMIN",
+
+                        "notice_id" : "id of the issued notice"
+                    }
     ]
 }

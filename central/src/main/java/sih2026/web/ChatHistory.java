@@ -11,12 +11,10 @@ package sih2026.web;
  */
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import sih2026.UniversalErrorJSON;
 import sih2026.database.chat.*;
 import sih2026.database.user.UserRole;
@@ -48,7 +46,7 @@ public class ChatHistory {
             List<Chat> chats = chatService.getAllChats(username);
             List<ChatHistoryMessage> chatHistoryMessages = new LinkedList<>();
             chats.forEach(chat ->
-                    chatHistoryMessages.add(new ChatHistoryMessage(chat.getChatId(), chat.getDescription()))
+                    chatHistoryMessages.add(new ChatHistoryMessage(chat.getChatId(), chat.getDescription(), chat.getCreationTime().toString()))
             );
             ChatHistoryFormat chatHistoryFormat = new ChatHistoryFormat(chatHistoryMessages);
             return jsonParser.writeValueAsString(chatHistoryFormat);
@@ -58,9 +56,10 @@ public class ChatHistory {
     }
 
     @GetMapping("/chat/{id}")
-    public String getChats(@PathVariable(value = "id") String chatId, Authentication authentication) {
+    public String getChat(@PathVariable(value = "id") String chatId, Authentication authentication) {
 
         String username = authentication.getName();
+
         try {
             String role = authentication.getAuthorities()
                     .stream()
@@ -89,7 +88,29 @@ public class ChatHistory {
         }
     }
 
-    public record ChatHistoryMessage(String chat_id, String description) {
+    @DeleteMapping("/chatt/{chatId}")
+    public ResponseEntity<Void> deleteChat(@PathVariable("chatId") String chatId, Authentication authentication) {
+        try {
+            String username = authentication.getName();
+            String role = authentication.getAuthorities()
+                    .stream()
+                    .map(GrantedAuthority::getAuthority)
+                    .map(r -> r != null && r.startsWith("ROLE_") ? r.substring(5) : r)
+                    .findFirst()
+                    .orElse(null);
+
+            UserRole userRole = UserRole.valueOf(role);
+
+            chatService.deleteChat(username, userRole, chatId);
+            chatStorageHandler.deleteChat(username, userRole, chatId);
+            return ResponseEntity.ok().build();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    public record ChatHistoryMessage(String chat_id, String description, String creation_time) {
     }
 
     public record ChatHistoryFormat(List<ChatHistoryMessage> chats) {

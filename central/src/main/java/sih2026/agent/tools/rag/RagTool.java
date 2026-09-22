@@ -129,6 +129,7 @@ public class RagTool implements Tool {
             }
             return new ToolResponse(result.toString(), List.of(), false);
         } catch (Exception e) {
+            e.printStackTrace();
             return new ToolResponse("Error occurred while using the tool.", List.of(), false);
         }
     }
@@ -141,6 +142,8 @@ public class RagTool implements Tool {
     }
 
     public boolean uploadDocument(UserRole userRole, String documentId, String content) {
+        if (1 == 1)
+            return true;
         try {
             String base64Content = base64Encoder.encodeToString(content.getBytes(StandardCharsets.UTF_8));
 

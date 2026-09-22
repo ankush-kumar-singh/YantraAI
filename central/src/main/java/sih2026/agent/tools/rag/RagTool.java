@@ -104,6 +104,7 @@ public class RagTool implements Tool {
 
             HttpRequest httpRequest = HttpRequest
                     .newBuilder(URI.create(ragUrl + QUERY_SUB_URL))
+                    .version(HttpClient.Version.HTTP_1_1)
                     .POST(HttpRequest.BodyPublishers.ofString(ragRequestString))
                     .build();
 

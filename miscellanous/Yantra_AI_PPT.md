@@ -9,12 +9,15 @@
 ## Slide 1 — Title Slide
 
 ### Title
+
 **YANTRA AI**
 
 ### Tagline
+
 **Local-First Distributed AI Platform**
 
 ### Details
+
 - **Smart India Hackathon 2026**
 - **Problem Statement ID:** `[PS ID]`
 - **Team ID:** `[TEAM ID]`
@@ -22,6 +25,7 @@
 - **Institute:** `[COLLEGE / UNIVERSITY]`
 
 ### Visual
+
 - Optional simple background showing multiple computers/nodes connected through an AI network.
 - **Do not use a technical architecture diagram on this slide.**
 
@@ -105,14 +109,17 @@
 ## Technologies to Be Used
 
 ### Programming
+
 - Python
 - JavaScript
 
 ### Backend & Orchestration
+
 - FastAPI
 - LangGraph
 
 ### AI / RAG
+
 - Qwen3
 - Ollama
 - ChromaDB
@@ -120,9 +127,11 @@
 - BGE Reranker
 
 ### Networking
+
 - Tailscale / Local Network
 
 ### Hardware
+
 - Multiple heterogeneous computers acting as AI nodes
 
 ## Methodology & Implementation Flow
@@ -228,12 +237,14 @@ Resource Overload  → Resource-Aware Scheduling
 ## Potential Impact on Target Audience
 
 ### Target Audience
+
 - Students
 - Educational Institutions
 - Organizations
 - Resource-constrained environments
 
 ### Impact
+
 - Access AI using **existing computing resources**.
 - Supports AI applications in **low-connectivity environments**.
 - Enables **collaborative computing**.
@@ -242,21 +253,25 @@ Resource Overload  → Resource-Aware Scheduling
 ## Benefits
 
 ### Social
+
 - Wider access to AI.
 - Supports resource-constrained environments.
 - Enables collaborative AI usage.
 
 ### Economic
+
 - Reduces cloud dependency.
 - Reduces requirement for dedicated high-end hardware.
 - Utilizes existing infrastructure.
 
 ### Environmental
+
 - Better utilization of existing hardware.
 - Avoids unnecessary computation.
 - Resource-aware processing can reduce wasted compute.
 
 ### Privacy & Security
+
 - Supports local processing of sensitive data.
 - Controlled document access.
 - Admin-managed permissions.
@@ -290,24 +305,26 @@ Resource Overload  → Resource-Aware Scheduling
 ## Research Papers
 
 ### 1. Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks
+
 - Lewis et al., 2020
 - **arXiv:** `2005.11401`
 - Relevance: Foundation for the RAG component of YantraAI.
 
 ### 2. Distributed / Edge-Assisted Collaborative LLM Deployment
+
 - Select a final peer-reviewed/research reference that directly supports the distributed/edge AI architecture used in YantraAI.
 - Relevance: Supports distributed model execution and collaborative AI infrastructure.
 
 ## Technology References
 
-| Technology | Purpose |
-|---|---|
-| **LangGraph** | AI workflow orchestration |
-| **ChromaDB** | Vector database and RAG retrieval |
-| **Ollama** | Local LLM deployment and inference |
-| **FastAPI** | Backend API framework |
-| **Nomic Embeddings** | Document embeddings |
-| **BGE Reranker** | Retrieval reranking |
+| Technology                 | Purpose                            |
+| -------------------------- | ---------------------------------- |
+| **LangGraph**        | AI workflow orchestration          |
+| **ChromaDB**         | Vector database and RAG retrieval  |
+| **Ollama**           | Local LLM deployment and inference |
+| **FastAPI**          | Backend API framework              |
+| **Nomic Embeddings** | Document embeddings                |
+| **BGE Reranker**     | Retrieval reranking                |
 
 ## Research Focus
 
@@ -325,14 +342,14 @@ Resource Overload  → Resource-Aware Scheduling
 
 # Final 6-Slide Overview
 
-| Slide | Title | Main Content | Visual |
-|---|---|---|---|
-| **1** | YantraAI | Title, tagline, team details | Optional background |
-| **2** | Proposed Solution | Explanation, problem addressing, innovation | **Architecture Diagram** |
-| **3** | Technical Approach | Technologies, methodology, implementation | **Workflow Diagram** |
-| **4** | Feasibility & Viability | Feasibility, risks, mitigation | Challenge → Solution |
-| **5** | Impact & Benefits | Target audience, social/economic/environmental/privacy benefits | **Impact Infographic** |
-| **6** | Research & References | Papers, technologies, research focus | No major diagram |
+| Slide       | Title                   | Main Content                                                    | Visual                         |
+| ----------- | ----------------------- | --------------------------------------------------------------- | ------------------------------ |
+| **1** | YantraAI                | Title, tagline, team details                                    | Optional background            |
+| **2** | Proposed Solution       | Explanation, problem addressing, innovation                     | **Architecture Diagram** |
+| **3** | Technical Approach      | Technologies, methodology, implementation                       | **Workflow Diagram**     |
+| **4** | Feasibility & Viability | Feasibility, risks, mitigation                                  | Challenge → Solution          |
+| **5** | Impact & Benefits       | Target audience, social/economic/environmental/privacy benefits | **Impact Infographic**   |
+| **6** | Research & References   | Papers, technologies, research focus                            | No major diagram               |
 
 ---
 

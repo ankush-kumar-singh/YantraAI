@@ -1,57 +1,74 @@
+# ============================================================
+# YantraAI - Remote Generator
+# ============================================================
+
+import os
+import base64
 import requests
+
 from ollama import chat
 
 
 # ============================================================
-# YantraAI - Remote Generator
-# Amardeep Node - Qwen3 1.7B
+# CONFIG
 # ============================================================
 
-RAG_SERVER_URL = "http://100.87.210.43:8000"
+RAG_SERVER_URL = os.getenv(
+    "YANTRAAI_RAG_URL",
+    "http://100.87.210.43:8000"
+)
 
-REASONING_MODEL = "qwen3:1.7b"
+REASONING_MODEL = os.getenv(
+    "YANTRAAI_REASONING_MODEL",
+    "qwen3:1.7b"
+)
 
 REQUEST_TIMEOUT = 120
 
 
 # ============================================================
-# RAG SERVER
+# CALL RAG
 # ============================================================
-
-def check_rag_server():
-
-    try:
-        response = requests.get(
-            f"{RAG_SERVER_URL}/health",
-            timeout=5
-        )
-
-        response.raise_for_status()
-
-        return True
-
-    except Exception:
-        return False
-
 
 def call_rag(
     query,
     user_role="technical",
     document_ids=None,
-    category=None
+    category=None,
 ):
 
+    encoded_query = base64.b64encode(
+        query.encode("utf-8")
+    ).decode("utf-8")
+
     payload = {
-        "query": query,
-        "user_role": user_role,
-        "document_ids": document_ids,
-        "category": category
+
+        "user_role":
+            user_role,
+
+        "base64_query":
+            encoded_query,
+
+        "document_ids":
+            document_ids,
+
+        "category":
+            category,
+
+        "top_k":
+            10,
+
+        "rerank_top_n":
+            3,
     }
 
     response = requests.post(
-        f"{RAG_SERVER_URL}/rag",
+
+        f"{RAG_SERVER_URL}/query",
+
         json=payload,
-        timeout=REQUEST_TIMEOUT
+
+        timeout=REQUEST_TIMEOUT,
     )
 
     response.raise_for_status()
@@ -60,69 +77,144 @@ def call_rag(
 
 
 # ============================================================
-# REASONING MODEL
+# DECODE RAG CHUNKS
 # ============================================================
 
-def generate_answer(query, rag_result):
+def decode_chunks(
+    rag_result
+):
 
-    context = rag_result.get(
-        "context",
-        ""
-    )
-
-    sources = rag_result.get(
-        "sources",
+    chunks = rag_result.get(
+        "chunks",
         []
     )
 
-    # --------------------------------------------------------
-    # No relevant information found
-    # --------------------------------------------------------
+    context_parts = []
+
+    sources = []
+
+    for index, chunk in enumerate(
+        chunks,
+        start=1
+    ):
+
+        encoded = chunk.get(
+            "content_base64",
+            ""
+        )
+
+        try:
+
+            text = base64.b64decode(
+                encoded
+            ).decode(
+                "utf-8"
+            )
+
+        except Exception:
+
+            continue
+
+        metadata = chunk.get(
+            "metadata",
+            {}
+        )
+
+        context_parts.append(
+
+            f"""
+SOURCE {index}
+
+File:
+{metadata.get("filename", "Unknown")}
+
+Document ID:
+{metadata.get("document_id", "Unknown")}
+
+Category:
+{metadata.get("category", "Unknown")}
+
+Page:
+{metadata.get("page", "Unknown")}
+
+Section:
+{metadata.get("section", "Unknown")}
+
+Content:
+{text}
+"""
+        )
+
+        sources.append(
+            metadata
+        )
+
+    return (
+        "\n".join(context_parts),
+        sources,
+    )
+
+
+# ============================================================
+# GENERATE ANSWER
+# ============================================================
+
+def generate_answer(
+    query,
+    rag_result
+):
+
+    context, sources = decode_chunks(
+        rag_result
+    )
 
     if not context.strip():
 
         return {
-            "answer": (
+
+            "answer":
                 "I could not find this information "
-                "in the provided documents."
-            ),
-            "sources": sources
+                "in the provided documents.",
+
+            "sources":
+                sources,
         }
 
-    # --------------------------------------------------------
-    # Prompt for Qwen3 1.7B
-    # --------------------------------------------------------
-
     prompt = f"""
-You are YantraAI's reasoning model.
+You are YantraAI's reasoning and
+answer-generation model.
 
-The user asked a question.
+The RAG system has already searched
+and reranked the user's documents.
 
-A separate RAG system searched the user's authorized
-documents and returned the relevant context below.
+Use ONLY the retrieved context below
+as factual information.
 
-Your job is to understand that context and provide
-the best final answer.
+Do not use outside knowledge.
 
-IMPORTANT RULES:
+Do not invent facts.
 
-1. Use ONLY the information present in the retrieved context.
-2. Do NOT use outside knowledge.
-3. Do NOT invent facts.
-4. Do NOT invent sources.
-5. You may summarize, explain, compare, and combine information
-   from the retrieved context.
-6. Keep the answer clear, concise, and relevant to the question.
-7. If the retrieved context does not contain enough information
-   to answer the question, say:
+Do not create unsupported examples.
 
-"I could not find this information in the provided documents."
+If the context does not contain enough
+information to answer the question, say:
 
-USER QUESTION:
+I could not find this information in
+the provided documents.
+
+Answer directly and concisely.
+
+You may summarize, combine and explain
+the retrieved information.
+
+============================================================
+USER QUESTION
+============================================================
+
 {query}
 
 ============================================================
-RETRIEVED CONTEXT
+RETRIEVED DOCUMENT CONTEXT
 ============================================================
 
 {context}
@@ -132,98 +224,53 @@ FINAL ANSWER
 ============================================================
 """
 
-    # --------------------------------------------------------
-    # Generate answer using Qwen3 1.7B
-    # --------------------------------------------------------
-
     response = chat(
+
         model=REASONING_MODEL,
+
         messages=[
+
             {
                 "role": "user",
-                "content": prompt
+
+                "content": prompt,
             }
-        ]
+
+        ],
     )
 
-    answer = response["message"]["content"].strip()
+    answer = response[
+        "message"
+    ][
+        "content"
+    ].strip()
 
     return {
-        "answer": answer,
-        "sources": sources
+
+        "answer":
+            answer,
+
+        "sources":
+            sources,
     }
 
 
 # ============================================================
-# DISPLAY SOURCES
+# HEALTH CHECK
 # ============================================================
 
-def display_sources(sources):
+def check_rag_server():
 
-    if not sources:
-        return
+    response = requests.get(
 
-    print()
-    print("===================================")
-    print("              SOURCES")
-    print("===================================")
+        f"{RAG_SERVER_URL}/health",
 
-    for i, source in enumerate(
-        sources,
-        start=1
-    ):
+        timeout=5,
+    )
 
-        print(
-            f"\n[{i}] {source.get('filename', 'Unknown')}"
-        )
+    response.raise_for_status()
 
-        print(
-            "Document ID:",
-            source.get(
-                "document_id",
-                "Unknown"
-            )
-        )
-
-        print(
-            "Category:",
-            source.get(
-                "category",
-                "Unknown"
-            )
-        )
-
-        print(
-            "Page:",
-            source.get(
-                "page",
-                "Unknown"
-            )
-        )
-
-        print(
-            "Section:",
-            source.get(
-                "section",
-                "Unknown"
-            )
-        )
-
-        print(
-            "Chunk:",
-            source.get(
-                "chunk",
-                "Unknown"
-            )
-        )
-
-        print(
-            "Rerank Score:",
-            source.get(
-                "rerank_score",
-                "Unknown"
-            )
-        )
+    return response.json()
 
 
 # ============================================================
@@ -233,59 +280,87 @@ def display_sources(sources):
 def main():
 
     print()
-    print("===================================")
-    print("       YantraAI Remote Mode")
-    print("===================================")
+    print("=" * 60)
+    print("        YantraAI Remote Mode")
+    print("=" * 60)
 
     print(
-        f"RAG Server      : {RAG_SERVER_URL}"
+        "RAG Server :",
+        RAG_SERVER_URL
     )
 
     print(
-        f"Reasoning Model : {REASONING_MODEL}"
+        "Reasoning  :",
+        REASONING_MODEL
     )
+
+    # --------------------------------------------------------
+    # HEALTH
+    # --------------------------------------------------------
 
     print()
-    print("Checking RAG connection...")
+    print(
+        "Checking RAG connection..."
+    )
 
-    # --------------------------------------------------------
-    # Check Ankush RAG server
-    # --------------------------------------------------------
+    try:
 
-    if not check_rag_server():
+        health = check_rag_server()
 
         print(
-            "RAG Status: NOT CONNECTED"
-        )
-
-        print()
-        print(
-            "Make sure Ankush's RAG server is running:"
+            "RAG Status : CONNECTED"
         )
 
         print(
-            "python rag_server.py"
+            "RAG Chunks :",
+            health.get(
+                "database_count",
+                "Unknown"
+            )
+        )
+
+    except Exception as error:
+
+        print(
+            "RAG Status : NOT CONNECTED"
+        )
+
+        print(
+            "Error:",
+            error
         )
 
         return
 
-    print(
-        "RAG Status: CONNECTED"
-    )
-
-    # ========================================================
-    # USER ROLE
-    # ========================================================
+    # --------------------------------------------------------
+    # ROLE
+    # --------------------------------------------------------
 
     user_role = input(
         "\nEnter user role "
         "(admin/technical/onsite): "
     ).strip().lower()
 
+    role_aliases = {
+
+        "administrator": "admin",
+
+        "technical_department":
+            "technical",
+
+        "onsite_department":
+            "onsite",
+    }
+
+    user_role = role_aliases.get(
+        user_role,
+        user_role
+    )
+
     if user_role not in {
         "admin",
         "technical",
-        "onsite"
+        "onsite",
     }:
 
         print(
@@ -294,45 +369,23 @@ def main():
 
         return
 
-    # ========================================================
-    # READY
-    # ========================================================
-
-    print()
-    print(
-        "YantraAI is ready."
-    )
-
-    print(
-        "Type 'exit' or 'quit' to stop."
-    )
-
-    # ========================================================
+    # --------------------------------------------------------
     # CHAT LOOP
-    # ========================================================
+    # --------------------------------------------------------
 
     while True:
 
-        print()
-
         query = input(
-            "You: "
+            "\nYou: "
         ).strip()
 
-        # ----------------------------------------------------
-        # Empty query
-        # ----------------------------------------------------
-
         if not query:
-            continue
 
-        # ----------------------------------------------------
-        # Exit
-        # ----------------------------------------------------
+            continue
 
         if query.lower() in {
             "exit",
-            "quit"
+            "quit",
         }:
 
             print(
@@ -343,133 +396,98 @@ def main():
 
         try:
 
-            # =================================================
-            # STEP 1 - RAG SEARCH
-            # =================================================
+            # ------------------------------------------------
+            # RAG
+            # ------------------------------------------------
 
             print(
                 "\n[1/3] Searching RAG..."
             )
 
             rag_result = call_rag(
+
                 query=query,
-                user_role=user_role
+
+                user_role=user_role,
             )
 
-            # =================================================
-            # STEP 2 - CONTEXT
-            # =================================================
+            if rag_result.get(
+                "error"
+            ):
+
+                print(
+                    "RAG Error:",
+                    rag_result
+                )
+
+                continue
+
+            # ------------------------------------------------
+            # CONTEXT
+            # ------------------------------------------------
 
             print(
                 "[2/3] Context received."
             )
 
-            # =================================================
-            # STEP 3 - QWEN 1.7B
-            # =================================================
+            # ------------------------------------------------
+            # LLM
+            # ------------------------------------------------
 
             print(
-                "[3/3] Qwen3 1.7B reasoning..."
+                "[3/3] Generating answer..."
             )
 
             result = generate_answer(
+
                 query=query,
-                rag_result=rag_result
-            )
 
-            # =================================================
-            # FINAL ANSWER
-            # =================================================
-
-            print()
-
-            print(
-                "==================================="
-            )
-
-            print(
-                "           YANTRAAI ANSWER"
-            )
-
-            print(
-                "==================================="
+                rag_result=rag_result,
             )
 
             print()
+            print(
+                "YantraAI:"
+            )
 
             print(
                 result["answer"]
             )
 
-            # =================================================
+            # ------------------------------------------------
             # SOURCES
-            # =================================================
+            # ------------------------------------------------
 
-            display_sources(
-                result["sources"]
-            )
+            if result.get(
+                "sources"
+            ):
 
-        # =====================================================
-        # RAG TIMEOUT
-        # =====================================================
+                print()
+                print(
+                    "Sources:"
+                )
 
-        except requests.exceptions.Timeout:
+                for source in result[
+                    "sources"
+                ]:
 
-            print()
-
-            print(
-                "RAG request timed out."
-            )
-
-            print(
-                "Check whether Ankush's RAG server is running."
-            )
-
-        # =====================================================
-        # RAG CONNECTION ERROR
-        # =====================================================
-
-        except requests.exceptions.ConnectionError:
-
-            print()
-
-            print(
-                "Could not connect to Ankush's RAG server."
-            )
-
-            print(
-                f"RAG Server: {RAG_SERVER_URL}"
-            )
-
-        # =====================================================
-        # HTTP ERROR
-        # =====================================================
-
-        except requests.exceptions.HTTPError as error:
-
-            print()
-
-            print(
-                "RAG server returned an error:"
-            )
-
-            print(
-                error
-            )
-
-        # =====================================================
-        # OTHER ERROR
-        # =====================================================
+                    print(
+                        "-",
+                        source.get(
+                            "filename",
+                            "Unknown"
+                        ),
+                        "| Page:",
+                        source.get(
+                            "page",
+                            "Unknown"
+                        )
+                    )
 
         except Exception as error:
 
-            print()
-
             print(
-                "Error:"
-            )
-
-            print(
+                "\nError:",
                 error
             )
 

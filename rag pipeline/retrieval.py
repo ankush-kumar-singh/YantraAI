@@ -1,651 +1,210 @@
-# ============================================================
-# YantraAI RAG - Retrieval
-# Role + Document + Category Aware Retrieval
-# ============================================================
+import math
+
+import requests
+
+from config import (
+    DISTANCE_THRESHOLD,
+    EMBEDDING_MODEL,
+    EXPECTED_EMBEDDING_DIMENSION,
+    OLLAMA_BASE_URL,
+    ROLE_CATEGORY_ACCESS,
+    TOP_K,
+)
 
 from ingestion import collection
 
-from config import (
-    TOP_K,
-    DISTANCE_THRESHOLD
-)
-
 
 # ============================================================
-# USER ROLES
+# ROLE NORMALIZATION
 # ============================================================
 
-ADMIN_ROLE = "admin"
-TECHNICAL_ROLE = "technical"
-ONSITE_ROLE = "onsite"
+ROLE_ALIASES = {
+    "admin": "admin",
 
+    "technical": "technical",
+    "technical_department": "technical",
 
-# ============================================================
-# DOCUMENT CATEGORIES
-# ============================================================
-
-TECHNICAL = "technical"
-ONSITE = "onsite"
-COMMON = "common"
-
-VALID_CATEGORIES = {
-    TECHNICAL,
-    ONSITE,
-    COMMON
+    "onsite": "onsite",
+    "onsite_department": "onsite",
 }
 
 
 # ============================================================
-# GET ALLOWED DOCUMENT CATEGORIES
+# QUERY EMBEDDING
 # ============================================================
 
-def get_allowed_categories(user_role):
-    """
-    Decide which document categories a user can access.
+def create_query_embedding(query):
 
-    admin:
-        technical + onsite + common
+    response = requests.post(
+        f"{OLLAMA_BASE_URL}/api/embeddings",
+        json={
+            "model": EMBEDDING_MODEL,
+            "prompt": query,
+        },
+        timeout=120,
+    )
 
-    technical:
-        technical + common
+    response.raise_for_status()
 
-    onsite:
-        onsite + common
-    """
+    embedding = response.json()["embedding"]
 
-    if not user_role:
+    if len(embedding) != EXPECTED_EMBEDDING_DIMENSION:
         raise ValueError(
-            "User role is required."
+            f"Query embedding dimension mismatch. "
+            f"Expected {EXPECTED_EMBEDDING_DIMENSION}, "
+            f"got {len(embedding)}"
         )
 
-    user_role = user_role.lower().strip()
-
-    # --------------------------------------------------------
-    # ADMIN
-    # --------------------------------------------------------
-
-    if user_role == ADMIN_ROLE:
-
-        return [
-            TECHNICAL,
-            ONSITE,
-            COMMON
-        ]
-
-    # --------------------------------------------------------
-    # TECHNICAL
-    # --------------------------------------------------------
-
-    if user_role == TECHNICAL_ROLE:
-
-        return [
-            TECHNICAL,
-            COMMON
-        ]
-
-    # --------------------------------------------------------
-    # ONSITE
-    # --------------------------------------------------------
-
-    if user_role == ONSITE_ROLE:
-
-        return [
-            ONSITE,
-            COMMON
-        ]
-
-    # --------------------------------------------------------
-    # INVALID ROLE
-    # --------------------------------------------------------
-
-    raise ValueError(
-        f"Invalid user role: {user_role}. "
-        f"Allowed roles: admin, technical, onsite."
+    # Normalize query vector
+    norm = math.sqrt(
+        sum(x * x for x in embedding)
     )
 
+    if norm == 0:
+        raise ValueError(
+            "Query embedding has zero norm."
+        )
 
-# ============================================================
-# NORMALIZE DOCUMENT IDS
-# ============================================================
-
-def normalize_document_ids(document_ids):
-    """
-    Convert a single document ID or list of IDs
-    into a clean list.
-
-    Examples:
-
-        "DOC_12345678"
-
-        ["DOC_12345678", "DOC_87654321"]
-    """
-
-    if not document_ids:
-        return None
-
-    if isinstance(document_ids, str):
-
-        document_ids = [
-            document_ids
-        ]
-
-    normalized_ids = []
-
-    for document_id in document_ids:
-
-        document_id = str(
-            document_id
-        ).strip()
-
-        if document_id:
-
-            normalized_ids.append(
-                document_id
-            )
-
-    return normalized_ids or None
+    return [
+        x / norm
+        for x in embedding
+    ]
 
 
 # ============================================================
-# BUILD SEARCH FILTER
+# ROLE NORMALIZATION
 # ============================================================
 
-def build_where_filter(
-    user_role,
+def normalize_role(role):
+
+    role = role.lower().strip()
+
+    if role not in ROLE_ALIASES:
+        raise ValueError(
+            f"Invalid user role: {role}"
+        )
+
+    return ROLE_ALIASES[role]
+
+
+# ============================================================
+# RETRIEVE
+# ============================================================
+
+def retrieve_documents(
+    query,
+    role="admin",
+    top_k=TOP_K,
     document_ids=None,
-    category=None
+    category=None,
 ):
-    """
-    Build the final ChromaDB security/search filter.
 
-    IMPORTANT:
+    role = normalize_role(role)
 
-    User role ALWAYS determines the maximum
-    accessible scope.
-
-    document_ids and category can only
-    narrow that scope.
-
-    They can NEVER increase permissions.
-    """
-
-    allowed_categories = get_allowed_categories(
-        user_role
-    )
+    allowed_categories = ROLE_CATEGORY_ACCESS[role]
 
     # --------------------------------------------------------
-    # CATEGORY FILTER
+    # SECURITY: category must be accessible to role
     # --------------------------------------------------------
-
-    requested_category = None
 
     if category:
 
-        requested_category = (
-            category
-            .lower()
-            .strip()
-        )
+        category = category.lower().strip()
 
-        if requested_category not in VALID_CATEGORIES:
+        if category not in allowed_categories:
+            return []
 
-            raise ValueError(
-                f"Invalid category: {category}. "
-                f"Allowed categories: "
-                f"technical, onsite, common."
-            )
-
-        # ----------------------------------------------------
-        # SECURITY CHECK
-        # ----------------------------------------------------
-
-        if requested_category not in allowed_categories:
-
-            # Return impossible scope rather than
-            # allowing unauthorized retrieval.
-
-            return {
-                "category": "__ACCESS_DENIED__"
-            }
+        allowed_categories = [category]
 
     # --------------------------------------------------------
-    # DOCUMENT ID FILTER
+    # WHERE FILTER
     # --------------------------------------------------------
 
-    document_ids = normalize_document_ids(
-        document_ids
-    )
+    filters = []
 
-    # --------------------------------------------------------
-    # ONLY ROLE FILTER
-    # --------------------------------------------------------
-
-    if not requested_category and not document_ids:
-
-        return {
+    filters.append(
+        {
             "category": {
                 "$in": allowed_categories
             }
         }
+    )
 
-    # --------------------------------------------------------
-    # ROLE + CATEGORY
-    # --------------------------------------------------------
+    if document_ids:
 
-    if requested_category and not document_ids:
-
-        return {
-            "$and": [
-                {
-                    "category": {
-                        "$in": allowed_categories
-                    }
-                },
-                {
-                    "category": requested_category
-                }
-            ]
-        }
-
-    # --------------------------------------------------------
-    # ROLE + DOCUMENT IDs
-    # --------------------------------------------------------
-
-    if document_ids and not requested_category:
-
-        return {
-            "$and": [
-                {
-                    "category": {
-                        "$in": allowed_categories
-                    }
-                },
-                {
-                    "document_id": {
-                        "$in": document_ids
-                    }
-                }
-            ]
-        }
-
-    # --------------------------------------------------------
-    # ROLE + CATEGORY + DOCUMENT IDs
-    # --------------------------------------------------------
-
-    return {
-        "$and": [
-            {
-                "category": {
-                    "$in": allowed_categories
-                }
-            },
-            {
-                "category": requested_category
-            },
+        filters.append(
             {
                 "document_id": {
                     "$in": document_ids
                 }
             }
-        ]
-    }
+        )
 
+    if len(filters) == 1:
+        where_filter = filters[0]
 
-# ============================================================
-# RETRIEVE RELEVANT DOCUMENTS
-# ============================================================
-
-def retrieve_documents(
-    query,
-    user_role,
-    top_k=TOP_K,
-    document_ids=None,
-    category=None
-):
-    """
-    Retrieve relevant document chunks.
-
-    Parameters
-    ----------
-    query:
-        User's question.
-
-    user_role:
-        admin / technical / onsite
-
-    top_k:
-        Number of chunks to retrieve.
-
-    document_ids:
-        Optional document ID or list of document IDs.
-
-        Example:
-            "DOC_3E9F5184"
-
-        or:
-
-            [
-                "DOC_3E9F5184",
-                "DOC_A2BB1D39"
-            ]
-
-    category:
-        Optional category.
-
-        technical / onsite / common
-
-
-    SECURITY
-    --------
-    Role permissions are ALWAYS applied first.
-
-    Requested document/category can only
-    narrow the accessible scope.
-    """
+    else:
+        where_filter = {
+            "$and": filters
+        }
 
     # --------------------------------------------------------
-    # VALIDATE QUERY
+    # QUERY EMBEDDING
     # --------------------------------------------------------
 
-    if not query or not query.strip():
-
-        return []
-
-    # --------------------------------------------------------
-    # NORMALIZE TOP K
-    # --------------------------------------------------------
-
-    try:
-
-        top_k = int(top_k)
-
-    except (TypeError, ValueError):
-
-        top_k = TOP_K
-
-    if top_k <= 0:
-
-        top_k = TOP_K
-
-    # --------------------------------------------------------
-    # BUILD SECURE FILTER
-    # --------------------------------------------------------
-
-    where_filter = build_where_filter(
-        user_role=user_role,
-        document_ids=document_ids,
-        category=category
+    query_embedding = create_query_embedding(
+        query
     )
 
     # --------------------------------------------------------
-    # VECTOR SEARCH
+    # CHROMA SEARCH
     # --------------------------------------------------------
 
-    results = collection.query(
-
-        query_texts=[
-            query.strip()
+    result = collection.query(
+        query_embeddings=[
+            query_embedding
         ],
-
         n_results=top_k,
-
-        where=where_filter
-
+        where=where_filter,
+        include=[
+            "documents",
+            "metadatas",
+            "distances",
+        ],
     )
 
-    # --------------------------------------------------------
-    # EXTRACT RESULTS
-    # --------------------------------------------------------
+    retrieved = []
 
-    documents = results.get(
+    documents = result.get(
         "documents",
         [[]]
     )[0]
 
-    metadatas = results.get(
+    metadatas = result.get(
         "metadatas",
         [[]]
     )[0]
 
-    distances = results.get(
+    distances = result.get(
         "distances",
         [[]]
     )[0]
 
-    # --------------------------------------------------------
-    # PROCESS RESULTS
-    # --------------------------------------------------------
-
-    retrieved_chunks = []
-
-    for document, metadata, distance in zip(
+    for text, metadata, distance in zip(
         documents,
         metadatas,
         distances
     ):
 
-        # ----------------------------------------------------
-        # DISTANCE FILTER
-        # ----------------------------------------------------
-
         if distance > DISTANCE_THRESHOLD:
-
             continue
 
-        retrieved_chunks.append({
-
-            "text": document,
-
-            "metadata": metadata,
-
-            "distance": distance
-
-        })
-
-    return retrieved_chunks
-
-
-# ============================================================
-# DISPLAY RETRIEVED RESULTS
-# ============================================================
-
-def print_results(results):
-
-    if not results:
-
-        print(
-            "\nNo relevant documents found."
+        retrieved.append(
+            {
+                "text": text,
+                "metadata": metadata,
+                "distance": float(distance),
+            }
         )
 
-        return
-
-    print(
-        "\n==================================="
-    )
-
-    print(
-        "       RETRIEVED DOCUMENTS"
-    )
-
-    print(
-        "==================================="
-    )
-
-    for index, result in enumerate(
-        results,
-        start=1
-    ):
-
-        metadata = result["metadata"]
-
-        print(
-            f"\nResult {index}"
-        )
-
-        print(
-            "-----------------------------------"
-        )
-
-        print(
-            "Document ID:",
-            metadata.get(
-                "document_id"
-            )
-        )
-
-        print(
-            "File:",
-            metadata.get(
-                "filename"
-            )
-        )
-
-        print(
-            "File Type:",
-            metadata.get(
-                "file_type"
-            )
-        )
-
-        print(
-            "Category:",
-            metadata.get(
-                "category"
-            )
-        )
-
-        print(
-            "Page:",
-            metadata.get(
-                "page"
-            )
-        )
-
-        print(
-            "Section:",
-            metadata.get(
-                "section"
-            )
-        )
-
-        print(
-            "Chunk:",
-            metadata.get(
-                "chunk"
-            )
-        )
-
-        print(
-            "Distance:",
-            result["distance"]
-        )
-
-        print(
-            "\nText:"
-        )
-
-        print(
-            result["text"]
-        )
-
-
-# ============================================================
-# INTERACTIVE TEST
-# ============================================================
-
-if __name__ == "__main__":
-
-    print(
-        "\n==================================="
-    )
-
-    print(
-        "       YantraAI Retrieval Test"
-    )
-
-    print(
-        "==================================="
-    )
-
-    # --------------------------------------------------------
-    # USER ROLE
-    # --------------------------------------------------------
-
-    user_role = input(
-        "\nEnter user role "
-        "(admin/technical/onsite): "
-    ).strip()
-
-    # --------------------------------------------------------
-    # QUERY
-    # --------------------------------------------------------
-
-    query = input(
-        "\nEnter your question: "
-    ).strip()
-
-    # --------------------------------------------------------
-    # OPTIONAL DOCUMENT ID
-    # --------------------------------------------------------
-
-    document_input = input(
-        "\nDocument ID(s) "
-        "(optional, comma separated): "
-    ).strip()
-
-    document_ids = None
-
-    if document_input:
-
-        document_ids = [
-            item.strip()
-            for item in document_input.split(",")
-            if item.strip()
-        ]
-
-    # --------------------------------------------------------
-    # OPTIONAL CATEGORY
-    # --------------------------------------------------------
-
-    category = input(
-        "\nCategory "
-        "(technical/onsite/common, optional): "
-    ).strip()
-
-    if not category:
-
-        category = None
-
-    # --------------------------------------------------------
-    # RETRIEVE
-    # --------------------------------------------------------
-
-    try:
-
-        results = retrieve_documents(
-
-            query=query,
-
-            user_role=user_role,
-
-            document_ids=document_ids,
-
-            category=category
-
-        )
-
-        print_results(
-            results
-        )
-
-    except ValueError as error:
-
-        print(
-            f"\nError: {error}"
-        )
-
-    except Exception as error:
-
-        print(
-            f"\nRetrieval error: {error}"
-        )
+    return retrieved

@@ -16,7 +16,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import sih2026.agent.tools.Tool;
 import sih2026.agent.tools.ToolManager;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -88,7 +88,7 @@ public class RagTool implements Tool {
     }
 
     @Override
-    public ToolResponse performTask(String username, UserRole userRole, String request) {
+    public ToolResponse performTask(String username, Department department, String request) {
         try {
             RequestAndDocumentId requestAndDocumentId = parseRequest(request);
 
@@ -98,7 +98,7 @@ public class RagTool implements Tool {
 
             String base64Query = base64Encoder.encodeToString(requestAndDocumentId.request().getBytes());
 
-            RagQueryRequest ragQueryRequest = new RagQueryRequest(userRole, base64Query);
+            RagQueryRequest ragQueryRequest = new RagQueryRequest(department, base64Query);
 
             String ragRequestString = jsonParser.writeValueAsString(ragQueryRequest);
 
@@ -141,13 +141,13 @@ public class RagTool implements Tool {
                 %s""".formatted(chunkNumber, new String(base64Decoder.decode(chunk.base64_data)));
     }
 
-    public boolean uploadDocument(UserRole userRole, String documentId, String content) {
-        if (1 == 1)
-            return true;
+    public boolean uploadDocument(Department department, String documentId, String content) {
+        /*if (1 == 1)
+            return true;*/
         try {
             String base64Content = base64Encoder.encodeToString(content.getBytes(StandardCharsets.UTF_8));
 
-            RagUploadRequest ragUploadRequest = new RagUploadRequest(userRole.toString(), documentId, base64Content);
+            RagUploadRequest ragUploadRequest = new RagUploadRequest(department.toString(), documentId, base64Content);
 
             String requestString = jsonParser.writeValueAsString(ragUploadRequest);
 
@@ -171,9 +171,11 @@ public class RagTool implements Tool {
         }
     }
 
-    public boolean deleteDocument(UserRole userRole, String documentId) {
+    public boolean deleteDocument(Department department, String documentId) {
+        /*if (1 == 1)
+            return true;*/
         try {
-            RagDeleteRequest ragDeleteRequest = new RagDeleteRequest(userRole.toString(), documentId);
+            RagDeleteRequest ragDeleteRequest = new RagDeleteRequest(department.toString(), documentId);
 
             String deleteRequestString = jsonParser.writeValueAsString(ragDeleteRequest);
 
@@ -200,7 +202,7 @@ public class RagTool implements Tool {
         }
     }
 
-    record RagQueryRequest(UserRole user_role, String base64_query) {
+    record RagQueryRequest(Department department, String base64_query) {
     }
 
     record Chunk(String base64_data) {
@@ -209,9 +211,9 @@ public class RagTool implements Tool {
     record RagQueryResponse(boolean error, List<Chunk> chunks) {
     }
 
-    record RagUploadRequest(String user_role, String document_id, String base64_content) {
+    record RagUploadRequest(String department, String document_id, String base64_content) {
     }
 
-    record RagDeleteRequest(String user_role, String document_id) {
+    record RagDeleteRequest(String department, String document_id) {
     }
 }

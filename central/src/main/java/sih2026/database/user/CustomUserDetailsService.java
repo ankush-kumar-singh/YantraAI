@@ -38,7 +38,7 @@ public class CustomUserDetailsService implements UserDetailsService {
                 .withUsername(user.getUsername())
                 .password(user.getPassword())
                 .authorities(
-                        new SimpleGrantedAuthority("ROLE_" + user.getRole().toString())
+                        new SimpleGrantedAuthority("ROLE_" + user.getDepartment().toString())
                 )
                 .build();
     }

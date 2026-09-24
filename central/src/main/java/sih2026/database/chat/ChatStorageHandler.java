@@ -12,7 +12,7 @@ package sih2026.database.chat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
@@ -26,7 +26,7 @@ import java.util.List;
 
 @Service
 public class ChatStorageHandler {
-    private static final String CHAT_STORAGE_PATH = "chats/";
+    public static final String CHAT_STORAGE_PATH = "chats/";
     private static final String CHAT_SUMMARY_FILE_EXTENSION = ".summary";
     private final Base64.Encoder base64Encoder = Base64.getEncoder();
     private final Base64.Decoder base64Decoder = Base64.getDecoder();
@@ -36,19 +36,24 @@ public class ChatStorageHandler {
         return Path.of(path).normalize().getFileName().toString();
     }
 
-    private Path getChatFilePath(String username, UserRole userRole, String chatId) {
-        return Path.of(CHAT_STORAGE_PATH, userRole.toString(), getFileName(username), getFileName(chatId));
+    private Path getChatFilePath(String username, Department department, String chatId) {
+        return Path.of(CHAT_STORAGE_PATH, department.toString(), getFileName(username), getFileName(chatId));
     }
 
-    private Path getChatSummaryFilePath(String username, UserRole userRole, String chatId) {
-        return Path.of(getChatFilePath(username, userRole, chatId).toString().concat(CHAT_SUMMARY_FILE_EXTENSION));
+    private Path getChatSummaryFilePath(String username, Department department, String chatId) {
+        return Path.of(getChatFilePath(username, department, chatId).toString().concat(CHAT_SUMMARY_FILE_EXTENSION));
     }
 
-    public void addChatMessage(String username, UserRole userRole, String chatId, ChatMessage... chatMessages) throws Exception {
-        Path chatFilePath = getChatFilePath(username, userRole, chatId);
-        Files.createDirectories(chatFilePath.getParent());
+    public void addChatMessage(String username, Department department, String chatId, ChatMessage... chatMessages) throws Exception {
+        Path chatFilePath = getChatFilePath(username, department, chatId);
+
+        if (!Files.isDirectory(chatFilePath.getParent())) {
+            Files.createDirectories(chatFilePath.getParent());
+        }
+
         try (BufferedWriter bufferedWriter = Files.newBufferedWriter(chatFilePath, StandardOpenOption.APPEND, StandardOpenOption.CREATE)) {
             for (ChatMessage chatMessage : chatMessages) {
+
                 InternalChatMessageFormat internalChatMessageFormat
                         = new InternalChatMessageFormat(
                         chatMessage.is_user(),
@@ -56,22 +61,27 @@ public class ChatStorageHandler {
                         base64Encoder.encodeToString(chatMessage.message().getBytes(StandardCharsets.UTF_8)),
                         chatMessage.documents()
                 );
+
                 String jsonChat = jsonParser.writeValueAsString(internalChatMessageFormat).concat("\n");
+
                 bufferedWriter.write(jsonChat);
             }
         }
     }
 
-    public void setChatSummary(String username, UserRole userRole, String chatId, String summary) throws Exception {
-        Path chatSummaryPath = getChatSummaryFilePath(username, userRole, chatId);
+    public void setChatSummary(String username, Department department, String chatId, String summary) throws Exception {
+        Path chatSummaryPath = getChatSummaryFilePath(username, department, chatId);
+        if (!Files.isDirectory(chatSummaryPath.getParent())) {
+            Files.createDirectories(chatSummaryPath.getParent());
+        }
         Files.createDirectories(chatSummaryPath.getParent());
         try (BufferedWriter bufferedWriter = Files.newBufferedWriter(chatSummaryPath)) {
             bufferedWriter.write(summary);
         }
     }
 
-    public List<ChatMessage> getChatMessages(String username, UserRole userRole, String chatId) throws Exception {
-        Path chatFilePath = getChatFilePath(username, userRole, chatId);
+    public List<ChatMessage> getChatMessages(String username, Department department, String chatId) throws Exception {
+        Path chatFilePath = getChatFilePath(username, department, chatId);
         if (!Files.exists(chatFilePath) || !Files.isRegularFile(chatFilePath)) {
             return List.of();
         }
@@ -102,8 +112,8 @@ public class ChatStorageHandler {
         }
     }
 
-    public String getChatSummary(String username, UserRole userRole, String chatId) throws Exception {
-        Path chatSummaryFilePath = getChatSummaryFilePath(username, userRole, chatId);
+    public String getChatSummary(String username, Department department, String chatId) throws Exception {
+        Path chatSummaryFilePath = getChatSummaryFilePath(username, department, chatId);
         if (!Files.exists(chatSummaryFilePath) || !Files.isRegularFile(chatSummaryFilePath)) {
             return "";
         }
@@ -112,10 +122,10 @@ public class ChatStorageHandler {
         }
     }
 
-    public void deleteChat(String username, UserRole userRole, String chatId) {
+    public void deleteChat(String username, Department department, String chatId) {
         try {
-            Path chatFilePath = getChatFilePath(username, userRole, chatId);
-            Path chatSummaryFilePath = getChatSummaryFilePath(username, userRole, chatId);
+            Path chatFilePath = getChatFilePath(username, department, chatId);
+            Path chatSummaryFilePath = getChatSummaryFilePath(username, department, chatId);
             Files.delete(chatFilePath);
             Files.delete(chatSummaryFilePath);
             Files.delete(chatFilePath.getParent());

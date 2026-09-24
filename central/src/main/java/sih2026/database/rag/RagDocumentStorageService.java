@@ -13,7 +13,7 @@ package sih2026.database.rag;
 import org.apache.tika.Tika;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -38,15 +38,15 @@ public class RagDocumentStorageService {
         return Path.of(fileName).normalize().getFileName().toString();
     }
 
-    private Path getDocumentStoragePath(UserRole userRole, String documentId) {
-        return Path.of(STORAGE_PATH, userRole.toString(), sanitizeFileName(documentId));
+    private Path getDocumentStoragePath(Department department, String documentId) {
+        return Path.of(STORAGE_PATH, department.toString(), sanitizeFileName(documentId));
     }
 
-    public DocumentNameIdPathMimeType storeDocument(UserRole userRole, MultipartFile multipartFile) {
+    public DocumentNameIdPathMimeType storeDocument(Department department, MultipartFile multipartFile) {
         try {
             String documentId = UUID.randomUUID().toString();
 
-            Path filePath = getDocumentStoragePath(userRole, documentId);
+            Path filePath = getDocumentStoragePath(department, documentId);
 
             Files.createDirectories(filePath.getParent());
 
@@ -56,7 +56,7 @@ public class RagDocumentStorageService {
 
             String mimeType = tika.detect(filePath);
 
-            ragDocumentService.addDocument(userRole, fileName, documentId, mimeType);
+            ragDocumentService.addDocument(department, fileName, documentId, mimeType);
 
             return new DocumentNameIdPathMimeType(fileName, documentId, filePath, mimeType);
         } catch (Exception e) {
@@ -65,8 +65,8 @@ public class RagDocumentStorageService {
         }
     }
 
-    public List<DocumentNameIdMimeType> getAllDocumentNameAndIdsForUserRole(UserRole userRole) {
-        List<RagDocument> ragDocuments = ragDocumentService.getAllDocumentsForUserRole(userRole);
+    public List<DocumentNameIdMimeType> getAllDocumentNameAndIdsForUserRole(Department department) {
+        List<RagDocument> ragDocuments = ragDocumentService.getAllDocumentsForUserRole(department);
 
         return ragDocuments
                 .stream()
@@ -81,8 +81,23 @@ public class RagDocumentStorageService {
                 .toList();
     }
 
-    public DocumentNameIdPathMimeType getDocumentWithId(UserRole userRole, String documentId) {
-        RagDocument ragDocument = ragDocumentService.getDocument(userRole, documentId);
+    public List<DocumentNameIdCreationTime> getAllDocumentNameIdCreationTimeForUserRole(Department department) {
+        return ragDocumentService.getAllDocumentsForUserRole(
+                        department
+                )
+                .stream()
+                .map(ragDocument ->
+                        new DocumentNameIdCreationTime(
+                                ragDocument.getDocumentName(),
+                                ragDocument.getDocumentId(),
+                                ragDocument.getCreationTime().toString()
+                        )
+                )
+                .toList();
+    }
+
+    public DocumentNameIdPathMimeType getDocumentWithId(Department department, String documentId) {
+        RagDocument ragDocument = ragDocumentService.getDocument(department, documentId);
 
         if (ragDocument == null) {
             return null;
@@ -91,16 +106,16 @@ public class RagDocumentStorageService {
         return new DocumentNameIdPathMimeType(
                 ragDocument.getDocumentName(),
                 ragDocument.getDocumentId(),
-                getDocumentStoragePath(userRole, documentId),
+                getDocumentStoragePath(department, documentId),
                 ragDocument.getMimeType()
         );
     }
 
-    public boolean deleteDocument(UserRole userRole, String documentId) {
+    public boolean deleteDocument(Department department, String documentId) {
         try {
-            ragDocumentService.removeDocument(userRole, documentId);
+            ragDocumentService.removeDocument(department, documentId);
 
-            Path filePath = getDocumentStoragePath(userRole, sanitizeFileName(documentId));
+            Path filePath = getDocumentStoragePath(department, sanitizeFileName(documentId));
 
             Files.delete(filePath);
             return true;
@@ -114,5 +129,8 @@ public class RagDocumentStorageService {
     }
 
     public record DocumentNameIdMimeType(String document_name, String document_id, String mime_type) {
+    }
+
+    public record DocumentNameIdCreationTime(String document_name, String document_id, String creation_time) {
     }
 }

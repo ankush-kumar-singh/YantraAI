@@ -77,7 +77,7 @@ public class OcrAndVisionModel {
 
         /*
          * {
-         *   "role": "user",
+         *   "department": "user",
          *   "content": [
          *      {
          *          "type": "text",
@@ -100,7 +100,7 @@ public class OcrAndVisionModel {
 
         ObjectNode message = messages.addObject();
 
-        message.put("role", "user");
+        message.put("department", "user");
 
         ArrayNode content = message.putArray("content");
 

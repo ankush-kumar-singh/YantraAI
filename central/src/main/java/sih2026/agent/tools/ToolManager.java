@@ -11,7 +11,7 @@ package sih2026.agent.tools;
  */
 
 import org.springframework.stereotype.Service;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ToolManager {
     private static final String TOOL_USAGE_FORMAT = """
             The first line of your output must contains the tool_name, the second line must contain the list of documentIds of documents which you want
-            to forward to the tool (empty if none) and at last you can append your message or description. Remember, tool_name and
+            to forward to the tool (empty if none) and at last you can append your message or description providing the details. Remember, tool_name and
             list of documentIds is necessary and must never be missing. If you don't want to attach any documents then simply keep the list empty,
             don't remove the list!
             
@@ -38,14 +38,11 @@ public class ToolManager {
             List of available tools along with their description and usage example:
             
             """;
-
     private final Map<String, Tool> toolMap = new ConcurrentHashMap<>();
 
     public void registerTool(String toolName, Tool tool) {
         if (toolMap.containsKey(toolName)) {
-            throw new IllegalArgumentException(
-                    "Tool with name [" + toolName + "] already exists."
-            );
+            throw new IllegalArgumentException("Tool with name [" + toolName + "] already exists.");
         }
         toolMap.put(toolName, tool);
     }
@@ -53,14 +50,10 @@ public class ToolManager {
     public String getAllToolUsageDescription() {
         StringBuilder description = new StringBuilder(TOOL_USAGE_FORMAT);
         description.append("\n");
-
         for (Tool tool : toolMap.values()) {
             description.append(tool.getUsageDescription());
-            description.append(
-                    "\n------------------------------------------------------------\n"
-            );
+            description.append("\n------------------------------------------------------------\n");
         }
-
         return description.toString();
     }
 
@@ -68,21 +61,11 @@ public class ToolManager {
         return toolMap.get(toolName);
     }
 
-    public Tool.ToolResponse useTool(
-            String username,
-            UserRole userRole,
-            String toolName,
-            String request
-    ) throws Exception {
-
-        if (!toolMap.containsKey(toolName)) {
-            throw new IllegalArgumentException(
-                    "Tool with name [" + toolName + "] doesn't exist."
-            );
+    public Tool.ToolResponse useTool(String username, Department department, String toolName, String request) throws Exception {
+        if (toolMap.containsKey(toolName)) {
+            throw new IllegalArgumentException("Tool with name [" + toolName + "] doesn't exist.");
         }
-
-        return toolMap.get(toolName)
-                .performTask(username, userRole, request);
+        return toolMap.get(toolName).performTask(username, department, request);
     }
 }
 
@@ -93,5 +76,6 @@ public class ToolManager {
 > Write code
 
 > Use RAG
+
 
  */

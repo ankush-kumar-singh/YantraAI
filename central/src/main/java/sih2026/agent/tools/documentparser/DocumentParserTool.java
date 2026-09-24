@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 import sih2026.agent.tools.Tool;
 import sih2026.agent.tools.ToolManager;
 import sih2026.database.document.DocumentStorageManager;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -71,7 +71,7 @@ public class DocumentParserTool implements Tool {
     }
 
     @Override
-    public ToolResponse performTask(String username, UserRole userRole, String request) {
+    public ToolResponse performTask(String username, Department department, String request) {
         RequestAndDocumentId requestAndDocumentId = parseRequest(request);
 
         if (requestAndDocumentId.documentIds().isEmpty()) {
@@ -83,7 +83,7 @@ public class DocumentParserTool implements Tool {
         for (String documentId : requestAndDocumentId.documentIds()) {
 
             DocumentStorageManager.DocumentData documentData
-                    = documentStorageManager.getDocumentData(username, userRole, documentId);
+                    = documentStorageManager.getDocumentData(username, department, documentId);
 
             if (documentData != null) {
                 result.append(documentData.document_name())

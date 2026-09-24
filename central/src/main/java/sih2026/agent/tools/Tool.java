@@ -10,7 +10,7 @@ package sih2026.agent.tools;
  * https://github.com/anonymous6291/sih2026
  */
 
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -22,7 +22,7 @@ public interface Tool {
 
     String getRunningDescription();
 
-    ToolResponse performTask(String username, UserRole userRole, String request) throws Exception;
+    ToolResponse performTask(String username, Department department, String request) throws Exception;
 
     default RequestAndDocumentId parseRequest(String request) {
         int index;

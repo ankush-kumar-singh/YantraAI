@@ -12,21 +12,30 @@ package sih2026.database.notice;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 import java.util.List;
 import java.util.Optional;
 
 public interface NoticeRepository extends JpaRepository<Notice, Long> {
 
-    List<Notice> findAllByUsernameAndUserRole(String username, UserRole userRole);
+    List<Notice> findAllByUsernameAndDepartment(String username, Department department);
 
-    List<Notice> findAllByUsernameAndUserRoleAndSeen(String username, UserRole userRole, boolean seen);
+    List<Notice> findAllByUsernameAndDepartmentAndSeen(String username, Department department, boolean seen);
 
-    Optional<Notice> findByUsernameAndUserRoleAndNoticeId(String username, UserRole userRole, String noticeId);
+    Optional<Notice> findByUsernameAndDepartmentAndNoticeId(String username, Department department, String noticeId);
 
-    @Query("SELECT DISTINCT notice.userRole AS userRole, notice.noticeId AS noticeId FROM Notice notice")
-    List<UserRoleNoticeIdProjection> findAllUniqueUserRoleAndNoticeIdPair();
+    @Query(value = """
+            SELECT DISTINCT ON
+                            (notice.notice_id) notice.notice_id AS noticeId,
+                            notice.time AS issueTime,
+                            notice.description AS description,
+                            notice.message AS message
+            FROM notice
+            WHERE notice.department = :department
+            ORDER BY notice.notice_id, notice.time DESC""",
+            nativeQuery = true)
+    List<NoticeDetailProjection> findAllUniqueDepartmentAndNoticeIdPair(String department);
 
-    long deleteAllByUserRoleAndNoticeId(UserRole userRole, String noticeId);
+    long deleteAllByDepartmentAndNoticeId(Department department, String noticeId);
 }

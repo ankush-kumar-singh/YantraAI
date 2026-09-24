@@ -20,7 +20,7 @@ import sih2026.agent.AgentRequestData;
 import sih2026.database.chat.ChatService;
 import sih2026.database.chat.DocumentNameIdPair;
 import sih2026.database.document.DocumentService;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 import sih2026.logging.Logger;
 import sih2026.websocket.event.UserEventSender;
 
@@ -52,15 +52,15 @@ public class Query {
                 .orElse(null);
 
         String username = authentication.getName();
-        UserRole userRole = UserRole.valueOf(role);
+        Department department = Department.valueOf(role);
 
         String chatId;
 
         if (queryData.chat_id() == null || queryData.chat_id().isBlank()) {
-            chatId = chatFactory.createNewChatFor(username, userRole, queryData);
+            chatId = chatFactory.createNewChatFor(username, department, queryData);
         } else {
             chatId = queryData.chat_id();
-            if (!chatService.chatExists(username, userRole, chatId)) {
+            if (!chatService.chatExists(username, department, chatId)) {
                 userEventSender.sendEventToUser(username, UniversalErrorJSON.getErrorJSON("Invalid query."));
                 return;
             }
@@ -68,7 +68,7 @@ public class Query {
 
         for (DocumentNameIdPair nameIdPair : queryData.documents()) {
             String documentId = nameIdPair.document_id();
-            if (!documentService.documentExists(username, userRole, documentId)) {
+            if (!documentService.documentExists(username, department, documentId)) {
                 userEventSender.sendEventToUser(username, UniversalErrorJSON.getErrorJSON("Invalid query."));
                 return;
             }
@@ -79,7 +79,7 @@ public class Query {
                         new AgentRequestData(
                                 queryData.query(),
                                 authentication.getName(),
-                                userRole,
+                                department,
                                 chatId,
                                 queryData.message_id(),
                                 queryData.model_id(),

@@ -29,7 +29,7 @@
 
 /rag/upload                               => Upload documents to RAG, files must be sent as "files" parameter [POST]
 /rag/documents                            => To view all documents in RAG database [GET]
-/rag/delete/{xyx}                         => Delete document with id "xyz" from RAG database [POST]
+/rag/delete/{xyx}                         => Delete document with id "xyz" from RAG database [DELETE]          (########  Changed  ########)
 /rag/download/{xyz}                       => Download uploaded file with id "xyz" from RAG database [GET]
 
 /execute                                  => Execute code [POST]
@@ -55,22 +55,22 @@
 /admin/getprofile/{xyz}                   => Get profile of user with username "xyz" [GET]
 
 /admin/issuenotice/{xyz}                  => Issue notice to department "xyz" or all departments if "xyz" == "all" [POST]
-/admin/issuednotices                      => List of all issued notices to all departments [GET]
+/admin/issuednotices/{xyz}                => List of all issued notices to departments "xyz" [GET]          (########  Changed  ########)
 /admin/deletenotice/{department}/{xyz}    => Delete notice with id "xyz" issued to department "department" [DELETE]
 
 /admin/departments                        => Get all departments [GET]
 /admin/department/{xyz}/users             => Get "xyz" department's all users [GET]
 
 /admin/register                           => Register admin and users [POST]
-/admin/deregister/{xyz}                   => Deregister user with username "xyz" [POST]
+/admin/deregister/{xyz}                   => Deregister user with username "xyz" [DELETE]          (########  Changed  ########)
 
 /admin/download/{xyz}                     => Download file with documentId "xyz" [GET]
 
-/admin/health                             => Health of server [GET]
+/admin/systemstats                        => Health of server [GET]          (########  Changed  ########)
 
 /admin/model/list                         => List all models configs [GET]
 /admin/model/register                     => Register model [POST]
-/admin/model/deregister/{modelId}         => Deregister model with id "modelId" [POST]
+/admin/model/deregister/{modelId}         => Deregister model with id "modelId" [DELETE]          (########  Changed  ########)
 
 /admin/history/{username}/chats           => Get all chat history description of user "username" [GET]
 /admin/history/{username}/chat/{xyz}      => Get history of chat "xyz" of user "username" [GET]

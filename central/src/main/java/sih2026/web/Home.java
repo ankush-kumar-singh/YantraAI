@@ -14,7 +14,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 @Controller
 public class Home {
@@ -28,9 +28,9 @@ public class Home {
                 .orElse(null);
 
         String username = authentication.getName();
-        UserRole userRole = UserRole.valueOf(role);
+        Department department = Department.valueOf(role);
 
-        if (userRole == UserRole.ADMIN) {
+        if (department == Department.ADMIN) {
             return "admin_home.html";
         }
         return "home.html";

@@ -12,8 +12,9 @@ package sih2026.database.notice;
 
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -25,34 +26,34 @@ public class NoticeService {
         this.noticeRepository = noticeRepository;
     }
 
-    public List<NoticeInfo> getAllNotices(String username, UserRole userRole) {
-        return noticeRepository.findAllByUsernameAndUserRole(username, userRole)
+    public List<NoticeInfo> getAllNotices(String username, Department department) {
+        return noticeRepository.findAllByUsernameAndDepartment(username, department)
                 .stream().map(notice -> new NoticeInfo(
                                 notice.getNoticeId(),
                                 notice.getDescription(),
                                 "",
                                 notice.isSeen(),
-                                notice.getTime()
+                                notice.getTime().toString()
                         )
                 )
                 .toList();
     }
 
-    public List<NoticeInfo> getUnseenNotices(String username, UserRole userRole) {
-        return noticeRepository.findAllByUsernameAndUserRoleAndSeen(username, userRole, false)
+    public List<NoticeInfo> getUnseenNotices(String username, Department department) {
+        return noticeRepository.findAllByUsernameAndDepartmentAndSeen(username, department, false)
                 .stream().map(notice -> new NoticeInfo(
                                 notice.getNoticeId(),
                                 notice.getDescription(),
                                 "",
                                 notice.isSeen(),
-                                notice.getTime()
+                                notice.getTime().toString()
                         )
                 )
                 .toList();
     }
 
-    public NoticeInfo getNotice(String username, UserRole userRole, String noticeId) {
-        Optional<Notice> optionalNotice = noticeRepository.findByUsernameAndUserRoleAndNoticeId(username, userRole, noticeId);
+    public NoticeInfo getNotice(String username, Department department, String noticeId) {
+        Optional<Notice> optionalNotice = noticeRepository.findByUsernameAndDepartmentAndNoticeId(username, department, noticeId);
         if (optionalNotice.isEmpty()) {
             return null;
         }
@@ -69,30 +70,30 @@ public class NoticeService {
                 notice.getDescription(),
                 notice.getMessage(),
                 notice.isSeen(),
-                notice.getTime()
+                notice.getTime().toString()
         );
     }
 
-    public List<UserRoleNoticeIdProjection> getAllNoticesForAllDepartments() {
-        return noticeRepository.findAllUniqueUserRoleAndNoticeIdPair();
+    public List<NoticeDetailProjection> getAllNoticesForDepartment(Department department) {
+        return noticeRepository.findAllUniqueDepartmentAndNoticeIdPair(department.toString());
     }
 
-    public void issueNotice(String username, UserRole userRole, String noticeId, String description, String message) {
+    public void issueNotice(String username, Department department, String noticeId, String description, String message, LocalDateTime issueTime) {
         Notice notice = new Notice(
                 username,
-                userRole,
+                department,
                 noticeId,
                 description,
                 message,
-                false
+                issueTime
         );
 
         noticeRepository.save(notice);
     }
 
     @Transactional
-    public boolean deleteNoticeForDepartment(UserRole userRole, String noticeId) {
-        return noticeRepository.deleteAllByUserRoleAndNoticeId(userRole, noticeId) > 0;
+    public boolean deleteNoticeForDepartment(Department department, String noticeId) {
+        return noticeRepository.deleteAllByDepartmentAndNoticeId(department, noticeId) > 0;
     }
 
     public record NoticeInfo(String notice_id, String description, String message, boolean seen, String time) {

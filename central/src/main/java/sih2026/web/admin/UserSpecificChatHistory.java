@@ -20,7 +20,7 @@ import sih2026.database.chat.Chat;
 import sih2026.database.chat.ChatMessage;
 import sih2026.database.chat.ChatService;
 import sih2026.database.chat.ChatStorageHandler;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 import sih2026.database.user.UserService;
 import sih2026.web.ChatHistory;
 
@@ -68,9 +68,9 @@ public class UserSpecificChatHistory {
                 return UniversalErrorJSON.getErrorJSON("Failed to retrieve chat.");
             }
 
-            UserRole userRole = user.role();
+            Department department = user.department();
 
-            List<ChatMessage> chatMessages = chatStorageHandler.getChatMessages(username, userRole, chatId);
+            List<ChatMessage> chatMessages = chatStorageHandler.getChatMessages(username, department, chatId);
 
             List<ChatHistory.Base64EncodedChatMessage> base64EncodedChatMessages = new LinkedList<>();
 

@@ -13,7 +13,9 @@ package sih2026.database.rag;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
+
+import java.time.LocalDateTime;
 
 @Getter
 @Setter
@@ -26,7 +28,7 @@ public class RagDocument {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private UserRole userRole;
+    private Department department;
 
     @Column(nullable = false)
     private String documentName;
@@ -37,13 +39,17 @@ public class RagDocument {
     @Column(nullable = false)
     private String mimeType;
 
+    @Column(nullable = false)
+    private LocalDateTime creationTime;
+
     RagDocument() {
     }
 
-    public RagDocument(UserRole userRole, String documentName, String documentId, String mimeType) {
-        this.userRole = userRole;
+    public RagDocument(Department department, String documentName, String documentId, String mimeType) {
+        this.department = department;
         this.documentName = documentName;
         this.documentId = documentId;
         this.mimeType = mimeType;
+        this.creationTime = LocalDateTime.now();
     }
 }

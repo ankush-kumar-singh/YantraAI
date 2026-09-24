@@ -11,7 +11,7 @@ package sih2026.sandbox;
  */
 
 import org.springframework.stereotype.Service;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 import sih2026.logging.Logger;
 
 import java.net.URI;
@@ -35,7 +35,7 @@ public class SandboxCodeExecutorContainerManager {
     private static final int RETRY_LIMIT = 6;
     private static final Duration PING_DELAY = Duration.ofMillis(500);
 
-    private final Map<UserRole, ContainerData> containerMappings;
+    private final Map<Department, ContainerData> containerMappings;
     private final Logger logger;
     private final HttpClient httpClient = HttpClient.newHttpClient();
 
@@ -45,12 +45,12 @@ public class SandboxCodeExecutorContainerManager {
 
         int containerNumber = 0;
 
-        for (UserRole userRole : UserRole.values()) {
+        for (Department department : Department.values()) {
             containerMappings.put(
-                    userRole,
+                    department,
                     new ContainerData(
                             CONTAINER_STARTING_NAME + containerNumber,
-                            userRole,
+                            department,
                             containerNumber,
                             HOST_PORT_STARTING + containerNumber
                     )
@@ -63,8 +63,8 @@ public class SandboxCodeExecutorContainerManager {
         return HOST_URL_PROTOCOL_IP + hostPort + path;
     }
 
-    public String sendData(UserRole userRole, String data) {
-        ContainerData containerData = containerMappings.get(userRole);
+    public String sendData(Department department, String data) {
+        ContainerData containerData = containerMappings.get(department);
 
         try {
             if (containerData == null) {
@@ -167,6 +167,6 @@ public class SandboxCodeExecutorContainerManager {
         return false;
     }
 
-    record ContainerData(String containerName, UserRole userRole, int id, int hostPort) {
+    record ContainerData(String containerName, Department department, int id, int hostPort) {
     }
 }

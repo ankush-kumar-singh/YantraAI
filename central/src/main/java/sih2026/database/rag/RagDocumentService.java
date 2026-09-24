@@ -12,7 +12,7 @@ package sih2026.database.rag;
 
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 import java.util.List;
 
@@ -24,21 +24,25 @@ public class RagDocumentService {
         this.ragDocumentRepository = ragDocumentRepository;
     }
 
-    public void addDocument(UserRole userRole, String documentName, String documentId, String mimeType) {
-        RagDocument ragDocument = new RagDocument(userRole, documentName, documentId, mimeType);
+    public boolean anyDocumentExistsById(String documentId) {
+        return ragDocumentRepository.existsByDocumentId(documentId);
+    }
+
+    public void addDocument(Department department, String documentName, String documentId, String mimeType) {
+        RagDocument ragDocument = new RagDocument(department, documentName, documentId, mimeType);
         ragDocumentRepository.save(ragDocument);
     }
 
     @Transactional
-    public void removeDocument(UserRole userRole, String documentId) {
-        ragDocumentRepository.deleteByUserRoleAndDocumentId(userRole, documentId);
+    public void removeDocument(Department department, String documentId) {
+        ragDocumentRepository.deleteByDepartmentAndDocumentId(department, documentId);
     }
 
-    public RagDocument getDocument(UserRole userRole, String documentId) {
-        return ragDocumentRepository.findByUserRoleAndDocumentId(userRole, documentId).orElse(null);
+    public RagDocument getDocument(Department department, String documentId) {
+        return ragDocumentRepository.findByDepartmentAndDocumentId(department, documentId).orElse(null);
     }
 
-    public List<RagDocument> getAllDocumentsForUserRole(UserRole userRole) {
-        return ragDocumentRepository.findAllByUserRole(userRole);
+    public List<RagDocument> getAllDocumentsForUserRole(Department department) {
+        return ragDocumentRepository.findAllByDepartment(department);
     }
 }

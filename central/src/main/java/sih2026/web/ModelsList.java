@@ -13,10 +13,9 @@ package sih2026.web;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import sih2026.agent.Agent;
+import sih2026.agent.model.central.ModelManager;
 
-import java.util.LinkedList;
 import java.util.List;
-import java.util.Map;
 
 @RestController
 public class ModelsList {
@@ -28,15 +27,9 @@ public class ModelsList {
 
     @GetMapping("/models")
     public Models getModelsList() {
-        List<ModelData> modelsData = new LinkedList<>();
-        Map<String, String> models = agent.getModels();
-        models.forEach((id, name) -> modelsData.add(new ModelData(id, name)));
-        return new Models(modelsData);
+        return new Models(agent.getModels());
     }
 
-    public record Models(List<ModelData> models) {
-    }
-
-    public record ModelData(String id, String name) {
+    public record Models(List<ModelManager.ModelData> models) {
     }
 }

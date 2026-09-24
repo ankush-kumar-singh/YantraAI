@@ -14,7 +14,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
 import sih2026.database.document.DocumentStorageManager;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -41,7 +41,7 @@ public class SandboxCodeExecutor {
 
     public Result executeCode(
             String username,
-            UserRole userRole,
+            Department department,
             String language,
             String base64_code,
             List<DocumentStorageManager.DocumentNameAndId> nameAndIds
@@ -54,19 +54,19 @@ public class SandboxCodeExecutor {
             List<DocumentNameAndContent> nameAndContents = new LinkedList<>();
 
             for (DocumentStorageManager.DocumentNameAndId nameAndId : nameAndIds) {
-                String base64Content = getDocumentBase64Content(username, userRole, nameAndId.document_id());
+                String base64Content = getDocumentBase64Content(username, department, nameAndId.document_id());
 
                 if (base64Content != null) {
                     nameAndContents.add(new DocumentNameAndContent(nameAndId.document_name(), base64Content));
                 }
             }
 
-            Request request = new Request(userRole.toString(), language, base64_code, nameAndContents);
+            Request request = new Request(department.toString(), language, base64_code, nameAndContents);
 
             String requestString = jsonParser.writeValueAsString(request);
 
 
-            String resultString = containerManager.sendData(userRole, requestString);
+            String resultString = containerManager.sendData(department, requestString);
 
             if (resultString == null) {
                 return new Result(true, "Failed to execute code.", null);
@@ -79,10 +79,10 @@ public class SandboxCodeExecutor {
         }
     }
 
-    private String getDocumentBase64Content(String username, UserRole userRole, String documentId) {
+    private String getDocumentBase64Content(String username, Department department, String documentId) {
         try {
             DocumentStorageManager.DocumentNameAndPath nameAndPath
-                    = documentStorageManager.getDocumentNameAndPath(username, userRole, documentId);
+                    = documentStorageManager.getDocumentNameAndPath(username, department, documentId);
 
             if (nameAndPath == null) {
                 return null;

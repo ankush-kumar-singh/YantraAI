@@ -12,7 +12,7 @@ package sih2026.websocket.event;
 
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 @Service
 public class UserEventSender {
@@ -22,8 +22,8 @@ public class UserEventSender {
         this.simpMessagingTemplate = simpMessagingTemplate;
     }
 
-    public void sentNoticeToDepartment(UserRole userRole, String notice) {
-        simpMessagingTemplate.convertAndSend("/topic/notice/" + userRole.toString(), notice);
+    public void sentNoticeToDepartment(Department department, String notice) {
+        simpMessagingTemplate.convertAndSend("/topic/notice/" + department.toString(), notice);
     }
 
     public void sendEventToUser(String username, String data) {

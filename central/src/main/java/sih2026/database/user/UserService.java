@@ -33,10 +33,10 @@ public class UserService {
         User user = new User(
                 userData.username(),
                 passwordEncoder.encode(userData.password()),
-                userData.role(),
+                userData.department(),
                 userData.name(),
                 userData.dob(),
-                userData.phoneNumber(),
+                userData.phone_number(),
                 userData.email(),
                 userData.position()
         );
@@ -55,7 +55,7 @@ public class UserService {
         }
         return new UserInfo(
                 user.getUsername(),
-                user.getRole(),
+                user.getDepartment(),
                 user.getName(),
                 user.getDob(),
                 user.getPhoneNumber(),
@@ -64,12 +64,12 @@ public class UserService {
         );
     }
 
-    public List<UserInfo> getAllUsersOfDepartment(UserRole userRole) {
-        List<User> users = userRepository.findAllByRole(userRole);
+    public List<UserInfo> getAllUsersOfDepartment(Department department) {
+        List<User> users = userRepository.findAllByDepartment(department);
         return users.stream().map(user ->
                 new UserInfo(
                         user.getUsername(),
-                        user.getRole(),
+                        user.getDepartment(),
                         user.getName(),
                         user.getDob(),
                         user.getPhoneNumber(),
@@ -81,7 +81,7 @@ public class UserService {
 
     public record UserInfo(
             String username,
-            UserRole role,
+            Department department,
             String name,
             String dob,
             String phone_number,

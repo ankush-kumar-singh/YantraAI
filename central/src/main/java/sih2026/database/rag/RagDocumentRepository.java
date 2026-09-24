@@ -11,15 +11,17 @@ package sih2026.database.rag;
  */
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 import java.util.List;
 import java.util.Optional;
 
 public interface RagDocumentRepository extends JpaRepository<RagDocument, Long> {
-    void deleteByUserRoleAndDocumentId(UserRole userRole, String documentId);
+    boolean existsByDocumentId(String documentId);
 
-    List<RagDocument> findAllByUserRole(UserRole userRole);
+    void deleteByDepartmentAndDocumentId(Department department, String documentId);
 
-    Optional<RagDocument> findByUserRoleAndDocumentId(UserRole userRole, String documentId);
+    List<RagDocument> findAllByDepartment(Department department);
+
+    Optional<RagDocument> findByDepartmentAndDocumentId(Department department, String documentId);
 }

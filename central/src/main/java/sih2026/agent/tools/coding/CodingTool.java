@@ -18,7 +18,7 @@ import sih2026.agent.tools.Tool;
 import sih2026.agent.tools.ToolManager;
 import sih2026.agent.tools.documentparser.DocumentParserTool;
 import sih2026.database.document.DocumentStorageManager;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -27,7 +27,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.LinkedList;
@@ -65,7 +64,11 @@ public class CodingTool implements Tool {
 
     private final ObjectMapper jsonParser;
     private final DocumentStorageManager documentStorageManager;
-    private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
+    private final HttpClient httpClient = HttpClient
+            .newBuilder()
+            .version(HttpClient.Version.HTTP_1_1)
+            .connectTimeout(Duration.ofSeconds(2))
+            .build();
     private final Base64.Encoder base64Encoder = Base64.getEncoder();
     private final Base64.Decoder base64Decoder = Base64.getDecoder();
     private final DocumentParserTool documentParserTool;
@@ -97,7 +100,7 @@ public class CodingTool implements Tool {
     }
 
     @Override
-    public ToolResponse performTask(String username, UserRole userRole, String request) {
+    public ToolResponse performTask(String username, Department department, String request) {
         try {
             RequestAndDocumentId requestAndDocumentId = parseRequest(request);
 
@@ -107,7 +110,7 @@ public class CodingTool implements Tool {
 
             for (String documentId : requestAndDocumentId.documentIds()) {
 
-                DocumentNameAndData documentNameAndData = getDocumentNameData(username, userRole, documentId);
+                DocumentNameAndData documentNameAndData = getDocumentNameData(username, department, documentId);
 
                 if (documentNameAndData != null) {
                     nameAndDataList.add(documentNameAndData);
@@ -118,15 +121,15 @@ public class CodingTool implements Tool {
 
             CodingToolResponse codingToolResponse = processCodingToolRequest(codingToolRequest);
 
-            return processCodingToolResponse(username, userRole, codingToolResponse);
+            return processCodingToolResponse(username, department, codingToolResponse);
         } catch (Exception e) {
             return new ToolResponse("Error occurred while using the tool.", List.of(), false);
         }
     }
 
-    private DocumentNameAndData getDocumentNameData(String username, UserRole userRole, String documentId) throws Exception {
+    private DocumentNameAndData getDocumentNameData(String username, Department department, String documentId) throws Exception {
         DocumentStorageManager.DocumentData documentData =
-                documentStorageManager.getDocumentData(username, userRole, documentId);
+                documentStorageManager.getDocumentData(username, department, documentId);
 
         if (documentData == null) {
             return null;
@@ -161,7 +164,7 @@ public class CodingTool implements Tool {
         return jsonParser.readValue(responseJson, CodingToolResponse.class);
     }
 
-    private ToolResponse processCodingToolResponse(String username, UserRole userRole, CodingToolResponse codingToolResponse) {
+    private ToolResponse processCodingToolResponse(String username, Department department, CodingToolResponse codingToolResponse) {
         List<DocNameIdPair> nameIdPairs = new LinkedList<>();
 
         for (DocumentNameAndData nameAndData : codingToolResponse.documents()) {
@@ -172,7 +175,7 @@ public class CodingTool implements Tool {
             );
 
             DocumentStorageManager.DocumentNameAndId documentNameAndId =
-                    documentStorageManager.storeDocument(username, userRole, documentName, inputStream);
+                    documentStorageManager.storeDocument(username, department, documentName, inputStream);
 
             nameIdPairs.add(
                     new DocNameIdPair(

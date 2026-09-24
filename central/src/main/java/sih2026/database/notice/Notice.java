@@ -13,7 +13,7 @@ package sih2026.database.notice;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 import java.time.LocalDateTime;
 
@@ -29,8 +29,9 @@ public class Notice {
     @Column(nullable = false)
     private String username;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private UserRole userRole;
+    private Department department;
 
     @Column(nullable = false)
     private String noticeId;
@@ -42,7 +43,7 @@ public class Notice {
     private String message;
 
     @Column(nullable = false)
-    private String time;
+    private LocalDateTime time;
 
     @Column(nullable = false)
     private boolean seen;
@@ -50,13 +51,13 @@ public class Notice {
     Notice() {
     }
 
-    public Notice(String username, UserRole userRole, String noticeId, String description, String message, boolean seen) {
+    public Notice(String username, Department department, String noticeId, String description, String message, LocalDateTime time) {
         this.username = username;
-        this.userRole = userRole;
+        this.department = department;
         this.noticeId = noticeId;
         this.description = description;
         this.message = message;
-        this.time = LocalDateTime.now().toString();
-        this.seen = seen;
+        this.time = time;
+        this.seen = false;
     }
 }

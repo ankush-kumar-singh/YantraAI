@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import sih2026.agent.RagManager;
 import sih2026.database.rag.RagDocumentStorageService;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -47,13 +47,13 @@ public class RagRequestManager {
                     .findFirst()
                     .orElse(null);
 
-            UserRole userRole = UserRole.valueOf(role);
+            Department department = Department.valueOf(role);
 
             StringBuilder stringBuilder = new StringBuilder();
 
             for (MultipartFile multipartFile : multipartFiles) {
 
-                if (!ragManager.storeDocument(userRole, multipartFile)) {
+                if (!ragManager.storeDocument(department, multipartFile)) {
                     String fileName = multipartFile.getOriginalFilename();
 
                     if (fileName != null) {
@@ -88,10 +88,10 @@ public class RagRequestManager {
                     .findFirst()
                     .orElse(null);
 
-            UserRole userRole = UserRole.valueOf(role);
+            Department department = Department.valueOf(role);
 
-            List<RagDocumentStorageService.DocumentNameIdMimeType> nameIdMimeTypes =
-                    ragManager.getStoredDocumentsList(userRole);
+            List<RagDocumentStorageService.DocumentNameIdCreationTime> nameIdMimeTypes =
+                    ragManager.getStoredDocumentsList(department);
 
             RagDocumentsList ragDocumentsList = new RagDocumentsList(nameIdMimeTypes);
 
@@ -101,7 +101,7 @@ public class RagRequestManager {
         }
     }
 
-    @PostMapping("/delete/{documentId}")
+    @DeleteMapping("/delete/{documentId}")
     public ResponseEntity<Void> deleteDocumentById(Authentication authentication, @PathVariable("documentId") String documentId) {
         String role = authentication.getAuthorities()
                 .stream()
@@ -110,9 +110,9 @@ public class RagRequestManager {
                 .findFirst()
                 .orElse(null);
 
-        UserRole userRole = UserRole.valueOf(role);
+        Department department = Department.valueOf(role);
 
-        if (ragManager.deleteDocument(userRole, documentId)) {
+        if (ragManager.deleteDocument(department, documentId)) {
             return ResponseEntity.ok().build();
         }
 
@@ -128,10 +128,10 @@ public class RagRequestManager {
                 .findFirst()
                 .orElse(null);
 
-        UserRole userRole = UserRole.valueOf(role);
+        Department department = Department.valueOf(role);
 
         RagDocumentStorageService.DocumentNameIdPathMimeType nameIdPathMimeType
-                = ragManager.getDocumentData(userRole, documentId);
+                = ragManager.getDocumentData(department, documentId);
 
         if (nameIdPathMimeType == null) {
             return ResponseEntity.notFound().build();
@@ -152,6 +152,6 @@ public class RagRequestManager {
                 .body(resource);
     }
 
-    public record RagDocumentsList(List<RagDocumentStorageService.DocumentNameIdMimeType> documents) {
+    public record RagDocumentsList(List<RagDocumentStorageService.DocumentNameIdCreationTime> documents) {
     }
 }

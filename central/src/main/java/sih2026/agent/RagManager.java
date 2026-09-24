@@ -5,7 +5,7 @@ import org.springframework.web.multipart.MultipartFile;
 import sih2026.agent.tools.documentparser.DocumentParserTool;
 import sih2026.agent.tools.rag.RagTool;
 import sih2026.database.rag.RagDocumentStorageService;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 import java.util.List;
 
@@ -21,17 +21,17 @@ public class RagManager {
         this.ragTool = ragTool;
     }
 
-    public boolean storeDocument(UserRole userRole, MultipartFile multipartFile) {
+    public boolean storeDocument(Department department, MultipartFile multipartFile) {
         try {
             RagDocumentStorageService.DocumentNameIdPathMimeType nameIdPathMimeType
-                    = ragDocumentStorageService.storeDocument(userRole, multipartFile);
+                    = ragDocumentStorageService.storeDocument(department, multipartFile);
 
             try {
                 String content = documentParserTool.readFile(nameIdPathMimeType.documentPath(), nameIdPathMimeType.mimeType());
 
                 if (
                         ragTool.uploadDocument(
-                                userRole,
+                                department,
                                 nameIdPathMimeType.documentId(),
                                 content
                         )
@@ -42,7 +42,7 @@ public class RagManager {
                 throw new RuntimeException();
             } catch (Exception e) {
                 e.printStackTrace();
-                ragDocumentStorageService.deleteDocument(userRole, nameIdPathMimeType.documentId());
+                ragDocumentStorageService.deleteDocument(department, nameIdPathMimeType.documentId());
                 return false;
             }
         } catch (Exception e) {
@@ -51,19 +51,19 @@ public class RagManager {
         }
     }
 
-    public RagDocumentStorageService.DocumentNameIdPathMimeType getDocumentData(UserRole userRole, String documentId) {
-        return ragDocumentStorageService.getDocumentWithId(userRole, documentId);
+    public RagDocumentStorageService.DocumentNameIdPathMimeType getDocumentData(Department department, String documentId) {
+        return ragDocumentStorageService.getDocumentWithId(department, documentId);
     }
 
-    public List<RagDocumentStorageService.DocumentNameIdMimeType> getStoredDocumentsList(UserRole userRole) {
-        return ragDocumentStorageService.getAllDocumentNameAndIdsForUserRole(userRole);
+    public List<RagDocumentStorageService.DocumentNameIdCreationTime> getStoredDocumentsList(Department department) {
+        return ragDocumentStorageService.getAllDocumentNameIdCreationTimeForUserRole(department);
     }
 
-    public boolean deleteDocument(UserRole userRole, String documentId) {
-        if (!ragDocumentStorageService.deleteDocument(userRole, documentId)) {
+    public boolean deleteDocument(Department department, String documentId) {
+        if (!ragDocumentStorageService.deleteDocument(department, documentId)) {
             return false;
         }
 
-        return ragTool.deleteDocument(userRole, documentId);
+        return ragTool.deleteDocument(department, documentId);
     }
 }

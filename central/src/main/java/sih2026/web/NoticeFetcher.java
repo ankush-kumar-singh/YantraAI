@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 import sih2026.UniversalErrorJSON;
 import sih2026.database.notice.NoticeService;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 import java.util.List;
 
@@ -43,10 +43,10 @@ public class NoticeFetcher {
                 .findFirst()
                 .orElse(null);
 
-        UserRole userRole = UserRole.valueOf(role);
+        Department department = Department.valueOf(role);
 
         List<NoticeService.NoticeInfo> noticeInfos =
-                noticeService.getUnseenNotices(username, userRole);
+                noticeService.getUnseenNotices(username, department);
 
         return new Notices(noticeInfos);
     }
@@ -62,15 +62,15 @@ public class NoticeFetcher {
                 .findFirst()
                 .orElse(null);
 
-        UserRole userRole = UserRole.valueOf(role);
+        Department department = Department.valueOf(role);
 
         List<NoticeService.NoticeInfo> noticeInfos =
-                noticeService.getAllNotices(username, userRole);
+                noticeService.getAllNotices(username, department);
 
         return new Notices(noticeInfos);
     }
 
-    @GetMapping("/notice/{notice_id}")
+    @GetMapping("/notice/{noticeId}")
     public String getNotice(@PathVariable("noticeId") String noticeId, Authentication authentication) {
         try {
             String username = authentication.getName();
@@ -82,9 +82,9 @@ public class NoticeFetcher {
                     .findFirst()
                     .orElse(null);
 
-            UserRole userRole = UserRole.valueOf(role);
+            Department department = Department.valueOf(role);
 
-            NoticeService.NoticeInfo noticeInfo = noticeService.getNotice(username, userRole, noticeId);
+            NoticeService.NoticeInfo noticeInfo = noticeService.getNotice(username, department, noticeId);
 
             if (noticeInfo == null) {
                 return UniversalErrorJSON.getErrorJSON("Notice doesn't exists.");

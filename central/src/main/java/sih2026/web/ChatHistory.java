@@ -17,7 +17,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.*;
 import sih2026.UniversalErrorJSON;
 import sih2026.database.chat.*;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -68,9 +68,9 @@ public class ChatHistory {
                     .findFirst()
                     .orElse(null);
 
-            UserRole userRole = UserRole.valueOf(role);
+            Department department = Department.valueOf(role);
 
-            List<ChatMessage> chatMessages = chatStorageHandler.getChatMessages(username, userRole, chatId);
+            List<ChatMessage> chatMessages = chatStorageHandler.getChatMessages(username, department, chatId);
             List<Base64EncodedChatMessage> base64EncodedChatMessages = new LinkedList<>();
             chatMessages.forEach(chatMessage ->
                     base64EncodedChatMessages.add(
@@ -99,10 +99,10 @@ public class ChatHistory {
                     .findFirst()
                     .orElse(null);
 
-            UserRole userRole = UserRole.valueOf(role);
+            Department department = Department.valueOf(role);
 
-            chatService.deleteChat(username, userRole, chatId);
-            chatStorageHandler.deleteChat(username, userRole, chatId);
+            chatService.deleteChat(username, department, chatId);
+            chatStorageHandler.deleteChat(username, department, chatId);
             return ResponseEntity.ok().build();
         } catch (Exception e) {
             e.printStackTrace();

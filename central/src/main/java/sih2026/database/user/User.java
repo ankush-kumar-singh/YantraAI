@@ -32,7 +32,7 @@ public class User {
 
     @Enumerated(value = EnumType.STRING)
     @Column(nullable = false)
-    private UserRole role;
+    private Department department;
 
     @Column(nullable = false)
     private String name;
@@ -55,7 +55,7 @@ public class User {
     public User(
             String username,
             String password,
-            UserRole role,
+            Department department,
             String name,
             String dob,
             String phoneNumber,
@@ -64,7 +64,7 @@ public class User {
 
         this.username = username;
         this.password = password;
-        this.role = role;
+        this.department = department;
         this.name = name;
         this.dob = dob;
         this.phoneNumber = phoneNumber;

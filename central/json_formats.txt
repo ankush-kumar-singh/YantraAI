@@ -39,13 +39,17 @@
                      {
                         "id" : "modelId1",
 
-                        "name" : "modelName1"
+                        "name" : "modelName1",
+
+                        "is_default" : true                             (########  Added  ########)
                     },
 
                     {
                         "id" : "modelId2",
 
-                        "name" : "modelName2"
+                        "name" : "modelName2",
+
+                        "is_default" : false                             (########  Added  ########)
                     }
     ]
 }
@@ -263,13 +267,13 @@ Error:
 
 
 ############################################################################################################################################
-#                                                  Fetch profile (response)   [/profile]                                                   #
+#                                     Fetch profile (response)   [/profile, /admin/getprofile/{xyz}]                                       #
 ############################################################################################################################################
 
 {
     "username" : "username of user",
 
-    "role" : "role of user", // "ADMIN"
+    "department" : "department of user", // "ADMIN"                             (########  Changed  ########)
 
     "name" : "name of user",
 
@@ -284,11 +288,29 @@ Error:
 
 
 ############################################################################################################################################
-#                        Fetch departments (response)   [/admin/departments]                        #
+#                                            Fetch departments (response)   [/admin/departments]                                           #
 ############################################################################################################################################
-
+                                                      (########  Changed  ########)
 {
-    "departments" : [ "ADMIN", "TECHNICAL_DEPARTMENT", "MECHANICAL_DEPARTMENT" ]
+    "departments" : [
+                        {
+                            "name" : "ADMIN",
+
+                            "description" : "Manages all users"
+                        },
+
+                        {
+                            "name" : "ADMIN",
+
+                            "description" : "Manages all users"
+                        },
+
+                        {
+                            "name" : "ADMIN",
+
+                            "description" : "Manages all users"
+                        },
+    ]
 }
 
 
@@ -301,7 +323,7 @@ Error:
                     {
                         "username" : "xyz0@gmail.com",
 
-                        "role" : "TECHNICAL_DEPARTMENT",
+                        "department" : "IT",                             (########  Changed  ########)
 
                         "name" : "anonymous0",
 
@@ -317,7 +339,7 @@ Error:
                     {
                         "username" : "xyz1@gmail.com",
 
-                        "role" : "TECHNICAL_DEPARTMENT",
+                        "department" : "IT",                             (########  Changed  ########)
 
                         "name" : "anonymous0",
 
@@ -342,7 +364,7 @@ Error:
 
     "password" : "password of the user",
 
-    "role" : "role of user",
+    "department" : "department of user",                             (########  Changed  ########)
 
     "name" : "name of user",
 
@@ -443,7 +465,7 @@ Error:
 
                             "document_id" : "id of the document",
 
-                            "mime_type" : "mime type of the document"
+                            "creation_time" : "creation time of the document"                             (########  Added  ########)
                         },
 
                         {
@@ -451,7 +473,7 @@ Error:
 
                             "document_id" : "id of the document",
 
-                            "mime_type" : "mime type of the document"
+                            "creation_time" : "creation time of the document"                             (########  Added  ########)
                         }
     ]
 }
@@ -463,7 +485,7 @@ Error:
 ############################################################################################################################################
 
 {
-    "user_role" : "role of the user",
+    "department" : "department of the user",                             (########  Changed  ########)
 
     "base64_query" : "base64 encoded query to search for"
 }
@@ -495,7 +517,7 @@ Error:
 ############################################################################################################################################
 
 {
-    "user_role" : "department name",
+    "department" : "department name",                             (########  Changed  ########)
 
     "document_id" : "document id of the document",
 
@@ -509,7 +531,7 @@ Error:
 ############################################################################################################################################
 
 {
-    "user_role" : "department name",
+    "department" : "department name",                             (########  Changed  ########)
 
     "document_id" : "document id of the document"
 }
@@ -619,21 +641,88 @@ Error:
 
 
 ############################################################################################################################################
-#                                       List all issued notices (response)  [/admin/issuednotices]                                         #
+#                                    List all issued notices (response)  [/admin/issuednotices/{xyz}]                                      #
 ############################################################################################################################################
-
+                                                   (########  Changed  ########)
 {
     "notices" : [
                     {
-                        "user_role" : "role of the user like ADMIN",
+                        "notice_id" : "id of the issued notice",
 
-                        "notice_id" : "id of the issued notice"
+                        "description" : "short description of the issued notice",
+
+                        "message" : "message of the notice",
+
+                        "issue_time" : "issue time of the notice"
                     },
 
                     {
-                        "user_role" : "role of the user like ADMIN",
+                        "notice_id" : "id of the issued notice",
 
-                        "notice_id" : "id of the issued notice"
+                        "description" : "short description of the issued notice",
+
+                        "message" : "message of the notice",
+
+                        "issue_time" : "issue time of the notice"
                     }
     ]
+}
+
+
+############################################################################################################################################
+#                                            Get System stats (response)   [/admin/systemstats]                                            #
+############################################################################################################################################
+                                                       (########  Added  ########)
+{
+    "os": {
+                "name" : "Kali GNU/Linux 2026.3"
+    },
+
+    "cpu" : {
+                "name" : "Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz",
+
+                "cores" : 4,
+
+                "threads" : 8,
+
+                "usage" : 4.23
+    },
+
+    "gpus" : [
+                {
+                    "name" : "WhiskeyLake-U GT2 [UHD Graphics 620]",
+
+                    "vram" : "256.0 MB"
+                }
+    ],
+
+    "ram" : {
+                "total" : "7.64 GB",
+
+                "used":"6.43 GB",
+
+                "usage" : 84.24
+    },
+
+    "swap" : {
+                "total" : "0 B",
+
+                "used" : "0 B",
+
+                "usage" : 0.0
+    },
+
+    "network" : {
+                    "upload" : "0 B",
+
+                    "download" : "0 B"
+    },
+
+    "disk" : {
+                "total" : "460.19 GB",
+
+                "used" : "241.83 GB",
+
+                "usage" : 52.55
+    }
 }

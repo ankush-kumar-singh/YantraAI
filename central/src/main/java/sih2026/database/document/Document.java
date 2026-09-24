@@ -13,7 +13,7 @@ package sih2026.database.document;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 @Getter
 @Setter
@@ -29,7 +29,7 @@ public class Document {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private UserRole userRole;
+    private Department department;
 
     @Column
     private String documentName;
@@ -43,9 +43,9 @@ public class Document {
     public Document() {
     }
 
-    public Document(String username, UserRole userRole, String documentName, String documentId, String mimeType) {
+    public Document(String username, Department department, String documentName, String documentId, String mimeType) {
         this.username = username;
-        this.userRole = userRole;
+        this.department = department;
         this.documentName = documentName;
         this.documentId = documentId;
         this.mimeType = mimeType;

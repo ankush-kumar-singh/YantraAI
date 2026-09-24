@@ -13,7 +13,7 @@ package sih2026.database.document;
 import org.apache.tika.Tika;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 import sih2026.logging.Logger;
 
 import java.io.InputStream;
@@ -24,7 +24,7 @@ import java.util.UUID;
 
 @Service
 public class DocumentStorageManager {
-    private static final String DOCUMENT_STORAGE_PATH = "documents/";
+    public static final String DOCUMENT_STORAGE_PATH = "documents/";
     private final Logger logger;
     private final DocumentService documentService;
     private final Tika tika = new Tika();
@@ -42,49 +42,49 @@ public class DocumentStorageManager {
         return Path.of(fileName).normalize().getFileName().toString();
     }
 
-    private Path getDocumentStoragePath(String username, UserRole userRole, String documentId) {
-        return Path.of(DOCUMENT_STORAGE_PATH, userRole.toString(), getFileName(username), getFileName(documentId));
+    private Path getDocumentStoragePath(String username, Department department, String documentId) {
+        return Path.of(DOCUMENT_STORAGE_PATH, department.toString(), getFileName(username), getFileName(documentId));
     }
 
-    public DocumentNameAndId storeDocument(String username, UserRole userRole, String documentName, InputStream inputStream) {
+    public DocumentNameAndId storeDocument(String username, Department department, String documentName, InputStream inputStream) {
         try {
             String documentId = UUID.randomUUID().toString();
-            Path filePath = getDocumentStoragePath(username, userRole, documentId);
+            Path filePath = getDocumentStoragePath(username, department, documentId);
             Files.createDirectories(filePath.getParent());
             try (OutputStream outputStream = Files.newOutputStream(filePath)) {
                 inputStream.transferTo(outputStream);
             }
             String mimeType = tika.detect(filePath);
-            documentService.addDocumentData(username, userRole, documentName, documentId, mimeType);
+            documentService.addDocumentData(username, department, documentName, documentId, mimeType);
             return new DocumentNameAndId(documentName, documentId);
         } catch (Exception e) {
-            logger.logError("Failed to store document for [" + username + "] [" + userRole + "] : " + e.getMessage());
+            logger.logError("Failed to store document for [" + username + "] [" + department + "] : " + e.getMessage());
             return null;
         }
     }
 
-    public DocumentNameAndId storeDocument(String username, UserRole userRole, MultipartFile multipartFile) {
+    public DocumentNameAndId storeDocument(String username, Department department, MultipartFile multipartFile) {
         try {
             String documentId = UUID.randomUUID().toString();
             String documentName = getFileName(multipartFile.getOriginalFilename());
-            Path filePath = getDocumentStoragePath(username, userRole, documentId);
+            Path filePath = getDocumentStoragePath(username, department, documentId);
             Files.createDirectories(filePath.getParent());
             multipartFile.transferTo(filePath);
             String mimeType = tika.detect(filePath);
-            documentService.addDocumentData(username, userRole, documentName, documentId, mimeType);
+            documentService.addDocumentData(username, department, documentName, documentId, mimeType);
             return new DocumentNameAndId(documentName, documentId);
         } catch (Exception e) {
-            logger.logError("Failed to store document for [" + username + "] [" + userRole + "] : " + e.getMessage());
+            logger.logError("Failed to store document for [" + username + "] [" + department + "] : " + e.getMessage());
             return null;
         }
     }
 
-    public DocumentNameAndPath getDocumentNameAndPath(String username, UserRole userRole, String documentId) {
-        Document document = documentService.getDocumentData(username, userRole, documentId);
+    public DocumentNameAndPath getDocumentNameAndPath(String username, Department department, String documentId) {
+        Document document = documentService.getDocumentData(username, department, documentId);
         if (document == null) {
             return null;
         }
-        return new DocumentNameAndPath(document.getDocumentName(), getDocumentStoragePath(username, userRole, documentId));
+        return new DocumentNameAndPath(document.getDocumentName(), getDocumentStoragePath(username, department, documentId));
     }
 
     public DocumentNameAndPath getDocumentNameAndPathByDocumentId(String documentId) {
@@ -96,14 +96,14 @@ public class DocumentStorageManager {
                 document.getDocumentName(),
                 getDocumentStoragePath(
                         document.getUsername(),
-                        document.getUserRole(),
+                        document.getDepartment(),
                         document.getDocumentId()
                 )
         );
     }
 
-    public DocumentData getDocumentData(String username, UserRole userRole, String documentId) {
-        Document document = documentService.getDocumentData(username, userRole, documentId);
+    public DocumentData getDocumentData(String username, Department department, String documentId) {
+        Document document = documentService.getDocumentData(username, department, documentId);
         if (document == null) {
             return null;
         }
@@ -111,7 +111,7 @@ public class DocumentStorageManager {
                 document.getDocumentName(),
                 document.getDocumentId(),
                 document.getMimeType(),
-                getDocumentStoragePath(username, userRole, documentId)
+                getDocumentStoragePath(username, department, documentId)
         );
     }
 

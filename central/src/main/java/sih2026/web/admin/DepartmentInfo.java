@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import sih2026.UniversalErrorJSON;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.DepartmentDescription;
 import sih2026.database.user.UserService;
 
 import java.util.Arrays;
@@ -35,7 +35,15 @@ public class DepartmentInfo {
     @GetMapping("/departments")
     public String getDepartments() {
         try {
-            List<String> departmentsList = Arrays.stream(UserRole.values()).map(UserRole::toString).toList();
+            List<Department> departmentsList =
+                    Arrays
+                            .stream(sih2026.database.user.Department.values())
+                            .map(userRole ->
+                                    new Department(
+                                            userRole.toString(),
+                                            DepartmentDescription.getDepartmentDescriptionFor(userRole)
+                                    )
+                            ).toList();
             Departments departments = new Departments(departmentsList);
             return jsonParser.writeValueAsString(departments);
         } catch (Exception e) {
@@ -46,9 +54,9 @@ public class DepartmentInfo {
     @GetMapping("/department/{departmentName}/users")
     public String getAllUsers(@PathVariable("departmentName") String departmentName) {
         try {
-            UserRole userRole = UserRole.valueOf(departmentName);
+            sih2026.database.user.Department department = sih2026.database.user.Department.valueOf(departmentName);
 
-            List<UserService.UserInfo> userInfos = userService.getAllUsersOfDepartment(userRole);
+            List<UserService.UserInfo> userInfos = userService.getAllUsersOfDepartment(department);
 
             DepartmentUsers departmentUsers = new DepartmentUsers(userInfos);
 
@@ -60,7 +68,10 @@ public class DepartmentInfo {
         }
     }
 
-    public record Departments(List<String> departments) {
+    public record Department(String name, String description) {
+    }
+
+    public record Departments(List<Department> departments) {
     }
 
     public record DepartmentUsers(List<UserService.UserInfo> users) {

@@ -30,9 +30,11 @@ public class UserProfile {
     public String getUserProfile(@PathVariable("username") String username) {
         try {
             UserService.UserInfo userInfo = userService.getUserDetails(username);
+
             if (userInfo == null) {
                 return UniversalErrorJSON.getErrorJSON("User with username [" + username + "] doesn't exist.");
             }
+
             return jsonParser.writeValueAsString(userInfo);
         } catch (Exception e) {
             return UniversalErrorJSON.getErrorJSON("Unexpected error occurred during json parsing.");

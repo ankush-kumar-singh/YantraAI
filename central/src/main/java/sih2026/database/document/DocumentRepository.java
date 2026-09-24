@@ -11,14 +11,16 @@ package sih2026.database.document;
  */
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 import java.util.Optional;
 
 public interface DocumentRepository extends JpaRepository<Document, Long> {
-    Optional<Document> findByUsernameAndUserRoleAndDocumentId(String username, UserRole userRole, String documentId);
+    boolean existsByDocumentId(String documentId);
+
+    Optional<Document> findByUsernameAndDepartmentAndDocumentId(String username, Department department, String documentId);
 
     Optional<Document> findByDocumentId(String documentId);
 
-    boolean existsByUsernameAndUserRoleAndDocumentId(String username, UserRole userRole, String documentId);
+    boolean existsByUsernameAndDepartmentAndDocumentId(String username, Department department, String documentId);
 }

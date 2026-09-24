@@ -45,7 +45,7 @@ public class LLama implements ModelCommunicator {
                         ).toList()
         );
 
-        LlmQuery llmQuery = new LlmQuery(modelConfig.model_name(), messages, modelConfig.temperature(), modelConfig.max_tokens(), false);
+        LlmQuery llmQuery = new LlmQuery(modelConfig.getModel_name(), messages, modelConfig.getTemperature(), modelConfig.getMax_tokens(), false);
 
         IO.println(jsonParser.writeValueAsString(llmQuery));
 

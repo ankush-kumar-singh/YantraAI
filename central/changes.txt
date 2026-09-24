@@ -1,0 +1,15 @@
+* Database tables changed.
+
+* Number of departments changed.
+
+* HTTP request method of [/rag/delete/{xyx}] changed to "DELETE".
+
+* Changed admin fetching all notices to admin can fetch all notices of a single department at a time.
+
+* Changed user deregister HTTP request method to "DELETE" [/admin/deregister/{xyz}].
+
+* Url of system stats changed from [/health] to [/admin/systemstats]. It returns live usage with JSON format.
+
+* Changed model deregister HTTP request method to "DELETE" [/admin/model/deregister/{modelId}] .
+
+* All changes in "endpoints.txt" and "json_formats.txt" are marked with "Changed" or "Added".

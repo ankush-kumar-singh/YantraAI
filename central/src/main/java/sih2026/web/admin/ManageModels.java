@@ -41,7 +41,7 @@ public class ManageModels {
         }
     }
 
-    @PostMapping("/deregister/{modelId}")
+    @DeleteMapping("/deregister/{modelId}")
     public ResponseEntity<String> deregisterModel(@PathVariable("modelId") String modelId) {
         try {
             agent.deregisterModel(modelId);

@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import sih2026.database.document.DocumentStorageManager;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -41,12 +41,12 @@ public class DocumentUpload {
                 .findFirst()
                 .orElse(null);
 
-        UserRole userRole = UserRole.valueOf(role);
+        Department department = Department.valueOf(role);
 
         List<DocumentStorageManager.DocumentNameAndId> documents = new LinkedList<>();
 
         for (MultipartFile multipartFile : files) {
-            DocumentStorageManager.DocumentNameAndId documentNameAndId = documentStorageManager.storeDocument(username, userRole, multipartFile);
+            DocumentStorageManager.DocumentNameAndId documentNameAndId = documentStorageManager.storeDocument(username, department, multipartFile);
             if (documentNameAndId != null) {
                 documents.add(documentNameAndId);
             }

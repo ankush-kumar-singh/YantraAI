@@ -50,7 +50,11 @@ public class ModelManager {
                 try {
                     modelConfigValidator.assertValidConfig(modelData);
 
-                    String id = modelData.model_id();
+                    if (defaultModel.get() != null && modelData.getIs_default()) {
+                        throw new IllegalArgumentException("Multiple default models found. Invalid config.");
+                    }
+
+                    String id = modelData.getModel_id();
 
                     if (models.containsKey(id)) {
                         throw new IllegalArgumentException("Duplicate model_ids found in the config file of models.");
@@ -58,7 +62,7 @@ public class ModelManager {
 
                     Model model = new Model(modelData);
 
-                    if (modelData.is_default()) {
+                    if (modelData.getIs_default()) {
                         defaultModel.set(model);
                     }
 
@@ -67,6 +71,9 @@ public class ModelManager {
                     throw new RuntimeException(e);
                 }
             });
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw e;
         }
     }
 
@@ -108,14 +115,40 @@ public class ModelManager {
         try {
             modelConfigValidator.assertValidConfig(modelConfig);
 
-            models.put(modelConfig.model_id(), new Model(modelConfig));
+            Model model = new Model(modelConfig);
+
+            Model prev = models.put(modelConfig.getModel_id(), model);
+
+            if (model.isDefault()) {
+                Model previousDefaultModel = defaultModel.get();
+
+                if (previousDefaultModel != null) {
+                    previousDefaultModel.getModelConfig().setIs_default(false);
+                }
+
+                defaultModel.set(model);
+            }
+
+            if (prev != null) {
+                prev.shutdown();
+            }
         } catch (Exception e) {
-            logger.logError("Failed to register a model with config [\n" + modelConfig.toString() + "\n] : " + e.getMessage());
+            logger.logError("Failed to register a model: " + e);
             throw e;
         }
     }
 
     public void deregisterModel(String modelId) {
+        Model currentDefaultModel = defaultModel.get();
+
+        if (currentDefaultModel != null && currentDefaultModel.getModelId().equals(modelId)) {
+            throw new IllegalArgumentException("Default model can't be removed.");
+        }
+
+        if (models.size() == 1) {
+            throw new IllegalArgumentException("There must be at least 2 registered models to remove one of them.");
+        }
+
         Model model = models.remove(modelId);
 
         if (model == null) {
@@ -142,14 +175,23 @@ public class ModelManager {
         }
     }
 
-    public Map<String, String> getModels() {
+    public List<ModelData> getModels() {
         Set<String> modelIds = models.keySet();
 
         Map<String, String> modelsMappings = new HashMap<>(modelIds.size());
 
         modelIds.forEach(modelId -> modelsMappings.put(modelId, models.get(modelId).getModelName()));
 
-        return modelsMappings;
+        return models
+                .values()
+                .stream()
+                .map(
+                        model -> new ModelData(
+                                model.getModelId(),
+                                model.getModelName(),
+                                model.isDefault()
+                        )
+                ).toList();
     }
 
     public List<Model.ModelConfig> getModelsConfig() {
@@ -157,5 +199,8 @@ public class ModelManager {
     }
 
     record Models(List<Model.ModelConfig> models) {
+    }
+
+    public record ModelData(String id, String name, boolean is_default) {
     }
 }

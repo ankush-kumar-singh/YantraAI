@@ -13,7 +13,7 @@ package sih2026.database.chat;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -33,7 +33,7 @@ public class Chat {
 
     @Enumerated(value = EnumType.STRING)
     @Column(nullable = false)
-    private UserRole userRole;
+    private Department department;
 
     @Column(nullable = false)
     private String chatId;
@@ -47,9 +47,9 @@ public class Chat {
     public Chat() {
     }
 
-    public Chat(String username, UserRole userRole, String description) {
+    public Chat(String username, Department department, String description) {
         this.username = username;
-        this.userRole = userRole;
+        this.department = department;
         this.chatId = UUID.randomUUID().toString();
         this.description = description;
     }

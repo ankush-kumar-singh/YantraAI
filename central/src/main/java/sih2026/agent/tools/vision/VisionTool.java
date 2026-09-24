@@ -16,7 +16,7 @@ import sih2026.agent.tools.OcrAndVisionOnPdf;
 import sih2026.agent.tools.Tool;
 import sih2026.agent.tools.ToolManager;
 import sih2026.database.document.DocumentStorageManager;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 import java.nio.file.Files;
 import java.util.List;
@@ -68,7 +68,7 @@ public class VisionTool implements Tool {
     }
 
     @Override
-    public ToolResponse performTask(String username, UserRole userRole, String request) throws Exception {
+    public ToolResponse performTask(String username, Department department, String request) throws Exception {
         RequestAndDocumentId requestAndDocumentId = parseRequest(request);
 
         if (requestAndDocumentId.documentIds().isEmpty()) {
@@ -80,7 +80,7 @@ public class VisionTool implements Tool {
         for (String documentId : requestAndDocumentId.documentIds()) {
 
             DocumentStorageManager.DocumentData documentData =
-                    documentStorageManager.getDocumentData(username, userRole, documentId);
+                    documentStorageManager.getDocumentData(username, department, documentId);
 
             if (documentData != null) {
                 result

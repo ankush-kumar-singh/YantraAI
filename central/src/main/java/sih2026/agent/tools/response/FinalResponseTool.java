@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 import sih2026.agent.tools.Tool;
 import sih2026.agent.tools.ToolManager;
 import sih2026.database.document.DocumentStorageManager;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -72,7 +72,7 @@ public class FinalResponseTool implements Tool {
     }
 
     @Override
-    public ToolResponse performTask(String username, UserRole userRole, String request) throws Exception {
+    public ToolResponse performTask(String username, Department department, String request) throws Exception {
         RequestAndDocumentId requestAndDocumentId = parseRequest(request);
 
         String response = requestAndDocumentId.request();
@@ -82,7 +82,7 @@ public class FinalResponseTool implements Tool {
         for (String documentId : requestAndDocumentId.documentIds()) {
 
             DocumentStorageManager.DocumentNameAndPath documentNameAndPath =
-                    documentStorageManager.getDocumentNameAndPath(username, userRole, documentId);
+                    documentStorageManager.getDocumentNameAndPath(username, department, documentId);
 
             if (documentNameAndPath != null) {
                 docNameIdPairs.add(

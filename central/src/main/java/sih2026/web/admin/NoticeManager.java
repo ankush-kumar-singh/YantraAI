@@ -13,12 +13,13 @@ package sih2026.web.admin;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import sih2026.database.notice.NoticeDetailProjection;
 import sih2026.database.notice.NoticeService;
-import sih2026.database.notice.UserRoleNoticeIdProjection;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 import sih2026.database.user.UserService;
 import sih2026.websocket.event.UserEventSender;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -40,11 +41,11 @@ public class NoticeManager {
         try {
             String noticeId = UUID.randomUUID().toString();
             if (department.equals("all")) {
-                for (UserRole userRole : UserRole.values()) {
+                for (Department userRole : Department.values()) {
                     issueNoticeToDepartment(userRole, noticeId, noticeData);
                 }
             } else {
-                UserRole userRole = UserRole.valueOf(department);
+                Department userRole = Department.valueOf(department);
                 issueNoticeToDepartment(userRole, noticeId, noticeData);
             }
         } catch (IllegalArgumentException _) {
@@ -55,32 +56,36 @@ public class NoticeManager {
         return ResponseEntity.ok("Sent");
     }
 
-    private void issueNoticeToDepartment(UserRole userRole, String noticeId, NoticeData noticeData) throws Exception {
-        List<UserService.UserInfo> userInfos = userService.getAllUsersOfDepartment(userRole);
+    private void issueNoticeToDepartment(Department department, String noticeId, NoticeData noticeData) throws Exception {
+        List<UserService.UserInfo> userInfos = userService.getAllUsersOfDepartment(department);
+        LocalDateTime issueTime = LocalDateTime.now();
         userInfos.forEach(userInfo ->
                 noticeService.issueNotice(
                         userInfo.username(),
-                        userRole,
+                        department,
                         noticeId,
                         noticeData.description(),
-                        noticeData.message()
+                        noticeData.message(),
+                        issueTime
                 )
         );
         NoticeIssueFormat noticeIssueFormat = new NoticeIssueFormat(noticeId, noticeData.description());
         String noticeIssueFormatString = jsonParser.writeValueAsString(noticeIssueFormat);
-        userEventSender.sentNoticeToDepartment(userRole, noticeIssueFormatString);
+        userEventSender.sentNoticeToDepartment(department, noticeIssueFormatString);
     }
 
-    @GetMapping("/admin/issuednotices")
-    public ResponseEntity<String> getAllIssuedNotices() {
+    @GetMapping("/admin/issuednotices/{department}")
+    public ResponseEntity<String> getAllIssuedNotices(@PathVariable("department") String department) {
         try {
-            List<UserRoleNoticeIdProjection> notices = noticeService.getAllNoticesForAllDepartments();
+            List<NoticeDetailProjection> notices = noticeService.getAllNoticesForDepartment(Department.valueOf(department));
 
-            List<NoticeDepartmentIdPair> departmentIdPairs = notices
+            List<NoticeShortDetail> departmentIdPairs = notices
                     .stream()
-                    .map(notice -> new NoticeDepartmentIdPair(
-                                    notice.getUserRole(),
-                                    notice.getNoticeId()
+                    .map(notice -> new NoticeShortDetail(
+                                    notice.getNoticeId(),
+                                    notice.getIssueTime().toString(),
+                                    notice.getDescription(),
+                                    notice.getMessage()
                             )
                     )
                     .toList();
@@ -90,7 +95,8 @@ public class NoticeManager {
                             new NoticesList(departmentIdPairs)
                     )
             );
-        } catch (Exception _) {
+        } catch (Exception e) {
+            e.printStackTrace();
             return ResponseEntity.internalServerError().build();
         }
     }
@@ -98,7 +104,7 @@ public class NoticeManager {
     @DeleteMapping("/admin/deletenotice/{department}/{noticeId}")
     public ResponseEntity<Void> deleteNoticeInDepartment(@PathVariable("department") String department, @PathVariable("noticeId") String noticeId) {
         try {
-            UserRole userRole = UserRole.valueOf(department);
+            Department userRole = Department.valueOf(department);
 
             if (noticeService.deleteNoticeForDepartment(userRole, noticeId)) {
                 return ResponseEntity.ok().build();
@@ -117,12 +123,12 @@ public class NoticeManager {
             NoticeData noticeData = new NoticeData("Hello from admin.", "Welcome user!!!!");
             String noticeId = UUID.randomUUID().toString();
             if (xyz.equals("all")) {
-                for (UserRole userRole : UserRole.values()) {
-                    issueNoticeToDepartment(userRole, noticeId, noticeData);
+                for (Department department : Department.values()) {
+                    issueNoticeToDepartment(department, noticeId, noticeData);
                 }
             } else {
-                UserRole userRole = UserRole.valueOf(xyz);
-                issueNoticeToDepartment(userRole, noticeId, noticeData);
+                Department department = Department.valueOf(xyz);
+                issueNoticeToDepartment(department, noticeId, noticeData);
             }
         } catch (IllegalArgumentException _) {
             return ResponseEntity.badRequest().body("Department doesn't exist.");
@@ -138,9 +144,9 @@ public class NoticeManager {
     public record NoticeIssueFormat(String notice_id, String description) {
     }
 
-    public record NoticeDepartmentIdPair(String user_role, String notice_id) {
+    public record NoticeShortDetail(String notice_id, String issue_time, String description, String message) {
     }
 
-    public record NoticesList(List<NoticeDepartmentIdPair> notices) {
+    public record NoticesList(List<NoticeShortDetail> notices) {
     }
 }

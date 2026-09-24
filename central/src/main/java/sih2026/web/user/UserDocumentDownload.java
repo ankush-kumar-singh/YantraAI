@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 import sih2026.database.document.DocumentStorageManager;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 import java.nio.file.Path;
 
@@ -43,9 +43,9 @@ public class UserDocumentDownload {
                 .findFirst()
                 .orElse(null);
 
-        UserRole userRole = UserRole.valueOf(role);
+        Department department = Department.valueOf(role);
 
-        DocumentStorageManager.DocumentNameAndPath documentNameAndPath = documentStorageManager.getDocumentNameAndPath(username, userRole, documentId);
+        DocumentStorageManager.DocumentNameAndPath documentNameAndPath = documentStorageManager.getDocumentNameAndPath(username, department, documentId);
 
         if (documentNameAndPath == null) {
             return ResponseEntity.notFound().build();

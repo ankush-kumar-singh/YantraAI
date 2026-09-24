@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import sih2026.database.document.DocumentStorageManager;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 import sih2026.sandbox.SandboxCodeExecutor;
 
 import java.nio.charset.StandardCharsets;
@@ -49,11 +49,11 @@ public class ExecuteCode {
                     .orElse(null);
 
             String username = authentication.getName();
-            UserRole userRole = UserRole.valueOf(role);
+            Department department = Department.valueOf(role);
 
             SandboxCodeExecutor.Result result = executeCode0(
                     username,
-                    userRole,
+                    department,
                     requestJson.language(),
                     requestJson.base64_code(),
                     requestJson.documents()
@@ -67,13 +67,13 @@ public class ExecuteCode {
 
     private SandboxCodeExecutor.Result executeCode0(
             String username,
-            UserRole userRole,
+            Department department,
             String language,
             String base64_code,
             List<DocumentStorageManager.DocumentNameAndId> documents
     ) {
         try {
-            return sandboxCodeExecutor.executeCode(username, userRole, language, base64_code, documents);
+            return sandboxCodeExecutor.executeCode(username, department, language, base64_code, documents);
         } catch (Exception e) {
             return null;
         }
@@ -110,7 +110,7 @@ public class ExecuteCode {
             String java64 = encoder.encodeToString(javaCode.getBytes(StandardCharsets.UTF_8));
             String python64 = encoder.encodeToString(pythonCode.getBytes(StandardCharsets.UTF_8));
 
-            SandboxCodeExecutor.Result result = executeCode0("a1", UserRole.ADMIN, "java", java64, List.of());
+            SandboxCodeExecutor.Result result = executeCode0("a1", Department.ADMIN, "java", java64, List.of());
 
             if (result.error()) {
                 IO.println("Error: " + result.message());
@@ -124,7 +124,7 @@ public class ExecuteCode {
 
             Thread.sleep(200);
 
-            result = executeCode0("a1", UserRole.ADMIN, "python", python64, List.of());
+            result = executeCode0("a1", Department.ADMIN, "python", python64, List.of());
 
             if (result.error()) {
                 IO.println("Error: " + result.message());

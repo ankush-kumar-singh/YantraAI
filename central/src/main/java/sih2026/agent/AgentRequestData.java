@@ -11,10 +11,10 @@ package sih2026.agent;
  */
 
 import sih2026.database.chat.DocumentNameIdPair;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 import java.util.List;
 
-public record AgentRequestData(String query, String username, UserRole userRole, String chat_id, String message_id,
+public record AgentRequestData(String query, String username, Department department, String chat_id, String message_id,
                                String model_id, List<DocumentNameIdPair> documents, List<String> tools) {
 }

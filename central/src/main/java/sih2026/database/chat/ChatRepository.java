@@ -11,14 +11,16 @@ package sih2026.database.chat;
  */
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 import java.util.List;
 
 public interface ChatRepository extends JpaRepository<Chat, Long> {
+    boolean existsByChatId(String chatId);
+
     List<Chat> findAllByUsername(String username);
 
-    boolean existsByUsernameAndUserRoleAndChatId(String username, UserRole userRole, String chatId);
+    boolean existsByUsernameAndDepartmentAndChatId(String username, Department department, String chatId);
 
-    void deleteByUsernameAndUserRoleAndChatId(String username, UserRole userRole, String chatId);
+    void deleteByUsernameAndDepartmentAndChatId(String username, Department department, String chatId);
 }

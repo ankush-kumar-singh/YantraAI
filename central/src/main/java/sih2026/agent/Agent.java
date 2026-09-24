@@ -17,12 +17,11 @@ import sih2026.agent.tools.ToolManager;
 import sih2026.database.chat.ChatMessage;
 import sih2026.database.chat.ChatStorageHandler;
 import sih2026.database.chat.DocumentNameIdPair;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 import sih2026.logging.Logger;
 
 import java.util.LinkedList;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Consumer;
 
 @Service
@@ -65,13 +64,13 @@ public class Agent {
             String query = agentRequestData.query();
             String modelId = agentRequestData.model_id();
             String username = agentRequestData.username();
-            UserRole userRole = agentRequestData.userRole();
+            Department department = agentRequestData.department();
 
             List<Message> conversationMessages = new LinkedList<>();
 
             Conversation conversation = new Conversation(conversationMessages);
 
-            String previousChatSummary = chatStorageHandler.getChatSummary(username, userRole, agentRequestData.chat_id());
+            String previousChatSummary = chatStorageHandler.getChatSummary(username, department, agentRequestData.chat_id());
 
             if (!previousChatSummary.isBlank()) {
                 conversationMessages.add(
@@ -161,7 +160,7 @@ public class Agent {
 
                 Tool.ToolResponse toolResponse = tool.performTask(
                         username,
-                        userRole,
+                        department,
                         toolRequest
                 );
 
@@ -228,7 +227,7 @@ public class Agent {
 
             chatStorageHandler.setChatSummary(
                     username,
-                    userRole,
+                    department,
                     agentRequestData.chat_id(),
                     chatSummary
             );
@@ -252,7 +251,7 @@ public class Agent {
         try {
             chatStorageHandler.addChatMessage(
                     agentRequestData.username(),
-                    agentRequestData.userRole(),
+                    agentRequestData.department(),
                     agentRequestData.chat_id(),
                     new ChatMessage(true, agentRequestData.message_id(), agentRequestData.query(), agentRequestData.documents()),
                     new ChatMessage(false, agentRequestData.message_id(), finalResponseData.message(), finalResponseData.documents())
@@ -307,7 +306,7 @@ public class Agent {
         return new Conversation(newMessages);
     }
 
-    public Map<String, String> getModels() {
+    public List<ModelManager.ModelData> getModels() {
         return modelManager.getModels();
     }
 

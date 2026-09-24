@@ -11,6 +11,7 @@ package sih2026.agent.model.central;
  */
 
 import lombok.Getter;
+import lombok.Setter;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -29,13 +30,21 @@ public class Model {
     public Model(ModelConfig modelConfig) throws Exception {
         this.modelConfig = modelConfig;
         httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofMinutes(1)).build();
-        Class<?> clazz = Class.forName(modelConfig.handler_class());
+        Class<?> clazz = Class.forName(modelConfig.getHandler_class());
         modelCommunicator = (ModelCommunicator) clazz.getDeclaredConstructor().newInstance();
         isShutdown = new AtomicBoolean(false);
     }
 
     public String getModelName() {
-        return modelConfig.model_name();
+        return modelConfig.getModel_name();
+    }
+
+    public String getModelId() {
+        return modelConfig.getModel_id();
+    }
+
+    public boolean isDefault() {
+        return modelConfig.getIs_default();
     }
 
     public ModelCommunicator.Response sendQuery(String prompt, Conversation conversation) throws Exception {
@@ -43,7 +52,7 @@ public class Model {
             throw new IllegalStateException("Model is not running.");
         }
         String query = modelCommunicator.parseQueryToJsonString(modelConfig, prompt, conversation);
-        HttpRequest httpRequest = HttpRequest.newBuilder(URI.create(modelConfig.model_url())).POST(HttpRequest.BodyPublishers.ofString(query)).build();
+        HttpRequest httpRequest = HttpRequest.newBuilder(URI.create(modelConfig.getModel_url())).POST(HttpRequest.BodyPublishers.ofString(query)).build();
         HttpResponse<String> httpResponse = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString());
         String rawResponse = httpResponse.body();
         return modelCommunicator.parseResponseAndGetMessage(rawResponse);
@@ -58,9 +67,24 @@ public class Model {
         isShutdown.set(true);
     }
 
-    public record ModelConfig(String model_id, String model_name, String model_description, boolean is_default,
-                              String model_url,
-                              int max_tokens, float temperature,
-                              String handler_class) {
+    @Getter
+    @Setter
+    public static class ModelConfig {
+        private String model_id;
+        private String model_name;
+        private String model_description;
+        private boolean is_default;
+        private String model_url;
+        private int max_tokens;
+        private float temperature;
+        private String handler_class;
+
+        public boolean getIs_default() {
+            return is_default;
+        }
+
+        public void setIs_default(boolean value) {
+            is_default = value;
+        }
     }
 }

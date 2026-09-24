@@ -12,7 +12,7 @@ package sih2026.websocket.query;
 
 import org.springframework.stereotype.Service;
 import sih2026.database.chat.ChatService;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 @Service
 public class ChatFactory {
@@ -31,7 +31,7 @@ public class ChatFactory {
         return query.substring(0, MAX_CHAT_DESCRIPTION).concat("...");
     }
 
-    public String createNewChatFor(String username, UserRole userRole, QueryData queryData) {
-        return chatService.createNewChat(username, userRole, getChatDescription(queryData));
+    public String createNewChatFor(String username, Department department, QueryData queryData) {
+        return chatService.createNewChat(username, department, getChatDescription(queryData));
     }
 }

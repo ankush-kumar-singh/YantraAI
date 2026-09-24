@@ -13,10 +13,10 @@ package sih2026.database.user;
 public record UserData(
         String username,
         String password,
-        UserRole role,
+        Department department,
         String name,
         String dob,
-        String phoneNumber,
+        String phone_number,
         String email,
         String position
 ) {

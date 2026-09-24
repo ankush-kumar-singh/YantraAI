@@ -11,7 +11,7 @@ package sih2026.database.document;
  */
 
 import org.springframework.stereotype.Service;
-import sih2026.database.user.UserRole;
+import sih2026.database.user.Department;
 
 import java.util.Optional;
 
@@ -23,13 +23,17 @@ public class DocumentService {
         this.documentRepository = documentRepository;
     }
 
-    public void addDocumentData(String username, UserRole userRole, String documentName, String documentId, String mimeType) {
-        Document document = new Document(username, userRole, documentName, documentId, mimeType);
+    public boolean anyDocumentExistsById(String documentId) {
+        return documentRepository.existsByDocumentId(documentId);
+    }
+
+    public void addDocumentData(String username, Department department, String documentName, String documentId, String mimeType) {
+        Document document = new Document(username, department, documentName, documentId, mimeType);
         documentRepository.save(document);
     }
 
-    public Document getDocumentData(String username, UserRole userRole, String documentId) {
-        Optional<Document> document = documentRepository.findByUsernameAndUserRoleAndDocumentId(username, userRole, documentId);
+    public Document getDocumentData(String username, Department department, String documentId) {
+        Optional<Document> document = documentRepository.findByUsernameAndDepartmentAndDocumentId(username, department, documentId);
         return document.orElse(null);
     }
 
@@ -38,15 +42,15 @@ public class DocumentService {
         return document.orElse(null);
     }
 
-    public String getDocumentMimeType(String username, UserRole userRole, String documentId) {
-        Document document = getDocumentData(username, userRole, documentId);
+    public String getDocumentMimeType(String username, Department department, String documentId) {
+        Document document = getDocumentData(username, department, documentId);
         if (document == null) {
             return null;
         }
         return document.getMimeType();
     }
 
-    public boolean documentExists(String username, UserRole userRole, String documentId) {
-        return documentRepository.existsByUsernameAndUserRoleAndDocumentId(username, userRole, documentId);
+    public boolean documentExists(String username, Department department, String documentId) {
+        return documentRepository.existsByUsernameAndDepartmentAndDocumentId(username, department, documentId);
     }
 }

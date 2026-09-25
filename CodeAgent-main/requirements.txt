@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+hypercorn
+pydantic
+python-dotenv
+openai
+reportlab
+python-docx
+openpyxl

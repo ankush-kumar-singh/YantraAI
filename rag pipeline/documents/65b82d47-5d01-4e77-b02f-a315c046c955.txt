@@ -1,0 +1,54 @@
+
+AISHA KHAN
+Aspiring Junior Full Stack Developer | MERN Stack Learner
+
+PROFESSIONAL SUMMARY
+
+Motivated aspiring Full Stack Developer with hands-on experience building web applications using React.js, Node.js,
+Express.js, and MongoDB. Familiar with frontend development, REST APIs, authentication, backend integration, and
+database operations. Currently exploring AI-powered applications, RAG concepts, local LLMs, and real-time
+communication.
+
+TECHNICAL SKILLS
+
+Frontend: HTML, CSS, JavaScript, React.js, Tailwind CSS, React Hooks, React Router, Responsive UI
+Backend: Node.js, Express.js, REST APIs, Middleware, Authentication, Authorization, JWT, Cookies
+Database: MongoDB, Mongoose, Database Schemas, CRUD Operations
+Tools: Git, GitHub, VS Code, Postman, Axios, Vite, npm
+AI & Emerging Tech: Generative AI Concepts, Gemini API Integration, RAG Concepts, ChromaDB, llama.cpp, Local LLM
+Exploration
+
+PROJECTS
+
+AI-Powered Interview Preparation Platform | React.js, Node.js, Express.js, MongoDB
+
+• Built a full-stack application for generating interview preparation reports based on candidate information.
+• Implemented user registration, login, JWT-based authentication, protected routes, and REST APIs.
+• Added resume upload, technical questions, behavioral questions, skill-gap analysis, and preparation plans.
+• Integrated frontend and backend services using API communication and MongoDB.
+
+YantraAI / Aegis AI Sovereign Workbench | React.js, Tailwind CSS, Axios, WebSocket
+
+• Developed frontend architecture and UI for a sovereign/local AI workbench.
+• Built an AI chat workspace with Agent and Chat modes, model selection, file attachments, and tool selection.
+• Implemented real-time communication architecture using WebSocket concepts for streaming AI events.
+• Created interfaces for local model management, VRAM allocation, agent plans, tool activity, artifacts, and conversations.
+
+CURRENTLY LEARNING
+
+Advanced Backend Development • WebSockets & Real-Time Applications • AI Agent Architecture • RAG Systems • Local
+LLMs • Vector Databases • System Architecture • AI Model Integration
+
+STRENGTHS
+
+Problem Solving • Debugging & Troubleshooting • Strong Willingness to Learn • Practical Project Development •
+Frontend-Backend Integration • Team Collaboration using Git and GitHub
+
+CAREER OBJECTIVE
+
+To begin my career as a Junior Full Stack Developer where I can apply my knowledge of React.js, Node.js, Express.js,
+MongoDB, and modern web technologies to build useful applications while continuously improving my skills through
+real-world projects and collaborative development.
+
+
+

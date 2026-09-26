@@ -49,6 +49,7 @@ def normalize_vector(vector):
 
 
 class OllamaEmbeddingFunction(EmbeddingFunction):
+
     def __init__(self, model_name):
         self.model_name = model_name
 
@@ -102,6 +103,7 @@ collection = client.get_or_create_collection(
 # ============================================================
 
 def sanitize_filename(filename: str) -> str:
+
     filename = Path(filename).name
 
     filename = re.sub(
@@ -114,6 +116,7 @@ def sanitize_filename(filename: str) -> str:
 
 
 def create_chunk_id(document_id, chunk_number):
+
     raw = f"{document_id}_{chunk_number}"
 
     return hashlib.sha256(
@@ -121,13 +124,20 @@ def create_chunk_id(document_id, chunk_number):
     ).hexdigest()[:16]
 
 
-def chunk_text(text, max_words=MAX_WORDS_PER_CHUNK):
+def chunk_text(
+    text,
+    max_words=MAX_WORDS_PER_CHUNK
+):
 
     words = text.split()
 
     chunks = []
 
-    for i in range(0, len(words), max_words):
+    for i in range(
+        0,
+        len(words),
+        max_words
+    ):
 
         chunk = " ".join(
             words[i:i + max_words]
@@ -145,7 +155,9 @@ def chunk_text(text, max_words=MAX_WORDS_PER_CHUNK):
 
 def extract_pdf_text(file_path):
 
-    reader = PdfReader(str(file_path))
+    reader = PdfReader(
+        str(file_path)
+    )
 
     pages = []
 
@@ -155,13 +167,17 @@ def extract_pdf_text(file_path):
     ):
 
         try:
+
             text = page.extract_text() or ""
+
         except Exception:
+
             text = ""
 
         text = text.strip()
 
         if text:
+
             pages.append(
                 {
                     "page": page_number,
@@ -170,6 +186,108 @@ def extract_pdf_text(file_path):
             )
 
     return pages
+
+
+# ============================================================
+# TEXT FILE EXTRACTION
+# ============================================================
+
+def extract_text_file(file_path):
+
+    try:
+
+        text = Path(
+            file_path
+        ).read_text(
+            encoding="utf-8"
+        )
+
+    except UnicodeDecodeError:
+
+        text = Path(
+            file_path
+        ).read_text(
+            encoding="utf-8-sig"
+        )
+
+    text = text.strip()
+
+    if not text:
+        return []
+
+    return [
+        {
+            "page": 1,
+            "text": text,
+        }
+    ]
+
+
+# ============================================================
+# GENERIC DOCUMENT EXTRACTION
+# ============================================================
+
+def extract_document_text(file_path):
+
+    file_path = Path(file_path)
+
+    extension = file_path.suffix.lower()
+
+    # --------------------------------------------------------
+    # PDF
+    # --------------------------------------------------------
+
+    if extension == ".pdf":
+
+        return extract_pdf_text(
+            file_path
+        )
+
+    # --------------------------------------------------------
+    # TEXT
+    # --------------------------------------------------------
+
+    if extension in {
+        ".txt",
+        ".text",
+    }:
+
+        return extract_text_file(
+            file_path
+        )
+
+    # --------------------------------------------------------
+    # UNSUPPORTED
+    # --------------------------------------------------------
+
+    raise ValueError(
+        f"Unsupported document type: "
+        f"{extension}"
+    )
+
+
+# ============================================================
+# MIME TYPE
+# ============================================================
+
+def get_mime_type(file_path):
+
+    extension = Path(
+        file_path
+    ).suffix.lower()
+
+    if extension == ".pdf":
+
+        return "application/pdf"
+
+    if extension in {
+        ".txt",
+        ".text",
+    }:
+
+        return "text/plain"
+
+    return "application/octet-stream"
 
 
 # ============================================================
@@ -182,37 +300,69 @@ def ingest_document(
     category,
 ):
 
-    file_path = Path(file_path)
+    file_path = Path(
+        file_path
+    )
+
+    # --------------------------------------------------------
+    # FILE EXISTS
+    # --------------------------------------------------------
 
     if not file_path.exists():
+
         raise FileNotFoundError(
             f"Document not found: {file_path}"
         )
 
+    # --------------------------------------------------------
+    # VALID CATEGORY
+    # --------------------------------------------------------
+
     if category not in VALID_CATEGORIES:
+
         raise ValueError(
             f"Invalid category: {category}"
         )
 
-    pages = extract_pdf_text(file_path)
+    # --------------------------------------------------------
+    # EXTRACT TEXT
+    # --------------------------------------------------------
+
+    pages = extract_document_text(
+        file_path
+    )
 
     if not pages:
+
         raise ValueError(
             "No readable text found in document."
         )
 
+    # --------------------------------------------------------
+    # CHUNKS
+    # --------------------------------------------------------
+
     ids = []
+
     documents = []
+
     metadatas = []
 
     chunk_number = 0
 
     for page_data in pages:
 
-        page_number = page_data["page"]
-        text = page_data["text"]
+        page_number = page_data[
+            "page"
+        ]
 
-        chunks = chunk_text(text)
+        text = page_data[
+            "text"
+        ]
+
+        chunks = chunk_text(
+            text
+        )
 
         for chunk in chunks:
 
@@ -223,9 +373,13 @@ def ingest_document(
                 chunk_number
             )
 
-            ids.append(chunk_id)
+            ids.append(
+                chunk_id
+            )
 
-            documents.append(chunk)
+            documents.append(
+                chunk
+            )
 
             metadatas.append(
                 {
@@ -238,10 +392,19 @@ def ingest_document(
                 }
             )
 
+    # --------------------------------------------------------
+    # VALIDATE CHUNKS
+    # --------------------------------------------------------
+
     if not documents:
+
         raise ValueError(
             "No chunks generated from document."
         )
+
+    # --------------------------------------------------------
+    # STORE IN CHROMA
+    # --------------------------------------------------------
 
     collection.upsert(
         ids=ids,
@@ -249,10 +412,17 @@ def ingest_document(
         metadatas=metadatas,
     )
 
+    # --------------------------------------------------------
+    # RESULT
+    # --------------------------------------------------------
+
     return {
         "document_id": document_id,
         "filename": file_path.name,
         "category": category,
+        "mime_type": get_mime_type(
+            file_path
+        ),
         "chunks": len(documents),
     }
 
@@ -280,33 +450,58 @@ def list_documents():
 
         if document_id not in documents:
 
+            filename = metadata.get(
+                "filename",
+                document_id
+            )
+
             documents[document_id] = {
-                "document_name": metadata.get(
-                    "filename",
-                    document_id
-                ),
+                "document_name": filename,
                 "document_id": document_id,
-                "mime_type": "application/pdf",
+                "mime_type": get_mime_type(
+                    filename
+                ),
             }
 
-    return list(documents.values())
+    return list(
+        documents.values()
+    )
 
 
 # ============================================================
 # LIST DOCUMENTS BY DEPARTMENT
 # ============================================================
 
-def list_documents_by_department(department):
+def list_documents_by_department(
+    department
+):
 
-    department = department.lower().strip()
+    department = (
+        department
+        .lower()
+        .strip()
+    )
+
+    # --------------------------------------------------------
+    # DEPARTMENT ACCESS
+    # --------------------------------------------------------
 
     if department == "technical_department":
-        allowed = {"technical", "common"}
+
+        allowed = {
+            "technical",
+            "common",
+        }
 
     elif department == "onsite_department":
-        allowed = {"onsite", "common"}
+
+        allowed = {
+            "onsite",
+            "common",
+        }
 
     elif department == "admin":
+
         allowed = {
             "technical",
             "onsite",
@@ -314,9 +509,14 @@ def list_documents_by_department(department):
         }
 
     else:
+
         raise ValueError(
             f"Invalid department: {department}"
         )
+
+    # --------------------------------------------------------
+    # GET CHROMA METADATA
+    # --------------------------------------------------------
 
     result = collection.get(
         include=["metadatas"]
@@ -342,23 +542,35 @@ def list_documents_by_department(department):
 
         if document_id not in documents:
 
+            filename = metadata.get(
+                "filename",
+                document_id
+            )
+
             documents[document_id] = {
-                "document_name": metadata.get(
-                    "filename",
-                    document_id
-                ),
+                "document_name": filename,
                 "document_id": document_id,
-                "mime_type": "application/pdf",
+                "mime_type": get_mime_type(
+                    filename
+                ),
             }
 
-    return list(documents.values())
+    return list(
+        documents.values()
+    )
 
 
 # ============================================================
 # DELETE DOCUMENT
 # ============================================================
 
-def delete_document(document_id):
+def delete_document(
+    document_id
+):
+
+    # --------------------------------------------------------
+    # FIND CHROMA CHUNKS
+    # --------------------------------------------------------
 
     result = collection.get(
         where={
@@ -369,22 +581,38 @@ def delete_document(document_id):
 
     ids = result["ids"]
 
+    # --------------------------------------------------------
+    # DELETE CHROMA DATA
+    # --------------------------------------------------------
+
     if ids:
+
         collection.delete(
             ids=ids
         )
 
-    # Also remove physical file if present
-    for file_path in DOCUMENTS_FOLDER.iterdir():
+    # --------------------------------------------------------
+    # DELETE PHYSICAL FILE
+    # --------------------------------------------------------
 
-        if not file_path.is_file():
-            continue
+    if DOCUMENTS_FOLDER.exists():
 
-        if file_path.stem == document_id:
-            try:
-                file_path.unlink()
-            except Exception:
-                pass
+        for file_path in (
+            DOCUMENTS_FOLDER.iterdir()
+        ):
+
+            if not file_path.is_file():
+                continue
+
+            if file_path.stem == document_id:
+
+                try:
+
+                    file_path.unlink()
+
+                except Exception:
+
+                    pass
 
     return len(ids)
 

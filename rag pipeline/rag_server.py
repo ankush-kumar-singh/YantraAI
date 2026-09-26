@@ -38,45 +38,127 @@ app = FastAPI(
 # ============================================================
 
 class QueryRequest(BaseModel):
-    user_role: str
+    # Supports both:
+    #   user_role
+    #   department
+    #
+    # Java currently sends "department"
+
+    user_role: str | None = None
+    department: str | None = None
     base64_query: str
+
+    def get_role(self):
+
+        role = (
+            self.user_role
+            or self.department
+        )
+
+        if not role:
+            raise ValueError(
+                "Either user_role or department is required."
+            )
+
+        return role
 
 
 class UploadRequest(BaseModel):
-    user_role: str
+    # Supports both:
+    #   user_role
+    #   department
+    #
+    # Java currently sends "department"
+
+    user_role: str | None = None
+    department: str | None = None
     document_id: str
     base64_content: str
 
+    def get_role(self):
+
+        role = (
+            self.user_role
+            or self.department
+        )
+
+        if not role:
+            raise ValueError(
+                "Either user_role or department is required."
+            )
+
+        return role
+
 
 class DeleteRequest(BaseModel):
-    user_role: str
+    # Supports both:
+    #   user_role
+    #   department
+
+    user_role: str | None = None
+    department: str | None = None
     document_id: str
+
+    def get_role(self):
+
+        role = (
+            self.user_role
+            or self.department
+        )
+
+        if not role:
+            raise ValueError(
+                "Either user_role or department is required."
+            )
+
+        return role
 
 
 # ============================================================
 # DEBUG REQUEST LOGGER
 # ============================================================
 
-async def log_request(request: Request, endpoint: str):
+async def log_request(
+    request: Request,
+    endpoint: str
+):
+
     print("\n" + "=" * 80)
-    print(f"📥 INCOMING {endpoint} REQUEST")
+
+    print(
+        f"📥 INCOMING {endpoint} REQUEST"
+    )
+
     print("=" * 80)
 
     print("\nMETHOD:")
-    print(request.method)
+
+    print(
+        request.method
+    )
 
     print("\nURL:")
-    print(str(request.url))
+
+    print(
+        str(request.url)
+    )
 
     print("\nCLIENT:")
-    print(request.client)
+
+    print(
+        request.client
+    )
 
     print("\nHEADERS:")
-    print(dict(request.headers))
+
+    print(
+        dict(request.headers)
+    )
 
     raw_body = await request.body()
 
     print("\nRAW BODY:")
+
     print(
         raw_body.decode(
             "utf-8",
@@ -85,7 +167,10 @@ async def log_request(request: Request, endpoint: str):
     )
 
     print("\nRAW BODY LENGTH:")
-    print(len(raw_body))
+
+    print(
+        len(raw_body)
+    )
 
     print("=" * 80 + "\n")
 
@@ -188,7 +273,9 @@ def rag_documents():
 # /admin/rag/documents/{department}
 # ============================================================
 
-@app.get("/admin/rag/documents/{department}")
+@app.get(
+    "/admin/rag/documents/{department}"
+)
 def admin_department_documents(
     department: str
 ):
@@ -215,16 +302,25 @@ def admin_department_documents(
 # QUERY
 # /query
 #
-# EXPECTED REQUEST:
+# ACCEPTED REQUEST:
 #
 # {
 #     "user_role": "admin",
 #     "base64_query": "base64 data"
 # }
+#
+# OR:
+#
+# {
+#     "department": "ADMIN",
+#     "base64_query": "base64 data"
+# }
 # ============================================================
 
 @app.post("/query")
-async def query_rag(request: Request):
+async def query_rag(
+    request: Request
+):
 
     # --------------------------------------------------------
     # LOG EXACT INCOMING REQUEST
@@ -253,6 +349,7 @@ async def query_rag(request: Request):
             )
 
         print("PARSED JSON:")
+
         print(data)
 
         # ----------------------------------------------------
@@ -267,18 +364,27 @@ async def query_rag(request: Request):
 
         except Exception as e:
 
-            print("\n❌ QUERY REQUEST VALIDATION ERROR:")
-            print(str(e))
+            print(
+                "\n❌ QUERY REQUEST VALIDATION ERROR:"
+            )
+
+            print(
+                str(e)
+            )
 
             raise HTTPException(
                 status_code=422,
                 detail=str(e)
             )
 
-        print("\nVALIDATED QUERY REQUEST:")
+        print(
+            "\nVALIDATED QUERY REQUEST:"
+        )
+
         print(
             {
                 "user_role": request_data.user_role,
+                "department": request_data.department,
                 "base64_query": request_data.base64_query,
             }
         )
@@ -287,12 +393,28 @@ async def query_rag(request: Request):
         # ROLE
         # ----------------------------------------------------
 
+        try:
+
+            raw_role = request_data.get_role()
+
+        except ValueError as e:
+
+            raise HTTPException(
+                status_code=422,
+                detail=str(e)
+            )
+
         role = normalize_role(
-            request_data.user_role
+            raw_role
         )
 
-        print("\nNORMALIZED ROLE:")
-        print(role)
+        print(
+            "\nNORMALIZED ROLE:"
+        )
+
+        print(
+            role
+        )
 
         # ----------------------------------------------------
         # DECODE QUERY
@@ -302,8 +424,13 @@ async def query_rag(request: Request):
             request_data.base64_query
         )
 
-        print("\nDECODED QUERY:")
-        print(query)
+        print(
+            "\nDECODED QUERY:"
+        )
+
+        print(
+            query
+        )
 
         if not query.strip():
 
@@ -321,8 +448,13 @@ async def query_rag(request: Request):
             role=role,
         )
 
-        print("\nRETRIEVED DOCUMENTS:")
-        print(len(retrieved))
+        print(
+            "\nRETRIEVED DOCUMENTS:"
+        )
+
+        print(
+            len(retrieved)
+        )
 
         # ----------------------------------------------------
         # RERANK
@@ -333,8 +465,13 @@ async def query_rag(request: Request):
             documents=retrieved,
         )
 
-        print("\nRERANKED DOCUMENTS:")
-        print(len(reranked))
+        print(
+            "\nRERANKED DOCUMENTS:"
+        )
+
+        print(
+            len(reranked)
+        )
 
         # ----------------------------------------------------
         # CENTRAL CONTRACT
@@ -363,8 +500,13 @@ async def query_rag(request: Request):
                 }
             )
 
-        print("\nRETURNING CHUNKS:")
-        print(len(chunks))
+        print(
+            "\nRETURNING CHUNKS:"
+        )
+
+        print(
+            len(chunks)
+        )
 
         return {
             "error": False,
@@ -394,15 +536,50 @@ async def query_rag(request: Request):
 
 def detect_file_type(data):
 
-    # PDF magic bytes
-    if data.startswith(b"%PDF"):
+    # --------------------------------------------------------
+    # PDF MAGIC BYTES
+    # --------------------------------------------------------
+
+    if data.startswith(
+        b"%PDF"
+    ):
 
         return (
             "application/pdf",
             ".pdf"
         )
 
-    # Basic fallback
+    # --------------------------------------------------------
+    # UTF-8 TEXT
+    #
+    # Java currently sends:
+    #
+    # content.getBytes(StandardCharsets.UTF_8)
+    #
+    # Therefore the decoded bytes are plain UTF-8 text.
+    # --------------------------------------------------------
+
+    try:
+
+        text = data.decode(
+            "utf-8"
+        )
+
+        if text.strip():
+
+            return (
+                "text/plain",
+                ".txt"
+            )
+
+    except UnicodeDecodeError:
+
+        pass
+
+    # --------------------------------------------------------
+    # UNKNOWN
+    # --------------------------------------------------------
+
     return (
         "application/octet-stream",
         ""
@@ -413,17 +590,27 @@ def detect_file_type(data):
 # UPLOAD
 # /upload
 #
-# EXPECTED REQUEST:
+# ACCEPTED REQUEST FROM CURRENT JAVA:
 #
 # {
-#     "user_role": "technical",
+#     "department": "ADMIN",
 #     "document_id": "example",
-#     "base64_content": "base64 pdf"
+#     "base64_content": "base64 text"
+# }
+#
+# ALSO ACCEPTS:
+#
+# {
+#     "user_role": "admin",
+#     "document_id": "example",
+#     "base64_content": "base64 text"
 # }
 # ============================================================
 
 @app.post("/upload")
-async def upload_document(request: Request):
+async def upload_document(
+    request: Request
+):
 
     # --------------------------------------------------------
     # LOG EXACT INCOMING REQUEST
@@ -451,8 +638,13 @@ async def upload_document(request: Request):
                 detail="Request body must contain valid JSON."
             )
 
-        print("PARSED JSON:")
-        print(data)
+        print(
+            "PARSED JSON:"
+        )
+
+        print(
+            data
+        )
 
         # ----------------------------------------------------
         # VALIDATE REQUEST
@@ -466,18 +658,27 @@ async def upload_document(request: Request):
 
         except Exception as e:
 
-            print("\n❌ UPLOAD REQUEST VALIDATION ERROR:")
-            print(str(e))
+            print(
+                "\n❌ UPLOAD REQUEST VALIDATION ERROR:"
+            )
+
+            print(
+                str(e)
+            )
 
             raise HTTPException(
                 status_code=422,
                 detail=str(e)
             )
 
-        print("\nVALIDATED UPLOAD REQUEST:")
+        print(
+            "\nVALIDATED UPLOAD REQUEST:"
+        )
+
         print(
             {
                 "user_role": request_data.user_role,
+                "department": request_data.department,
                 "document_id": request_data.document_id,
                 "base64_content_length": len(
                     request_data.base64_content
@@ -489,12 +690,28 @@ async def upload_document(request: Request):
         # ROLE
         # ----------------------------------------------------
 
+        try:
+
+            raw_role = request_data.get_role()
+
+        except ValueError as e:
+
+            raise HTTPException(
+                status_code=422,
+                detail=str(e)
+            )
+
         role = normalize_role(
-            request_data.user_role
+            raw_role
         )
 
-        print("\nNORMALIZED ROLE:")
-        print(role)
+        print(
+            "\nNORMALIZED ROLE:"
+        )
+
+        print(
+            role
+        )
 
         # ----------------------------------------------------
         # DECODE
@@ -504,8 +721,14 @@ async def upload_document(request: Request):
             request_data.base64_content
         )
 
-        print("\nDECODED FILE SIZE:")
-        print(len(file_data), "bytes")
+        print(
+            "\nDECODED FILE SIZE:"
+        )
+
+        print(
+            len(file_data),
+            "bytes"
+        )
 
         if not file_data:
 
@@ -522,15 +745,32 @@ async def upload_document(request: Request):
             file_data
         )
 
-        print("\nDETECTED FILE:")
-        print("MIME:", mime_type)
-        print("Extension:", extension)
+        print(
+            "\nDETECTED FILE:"
+        )
 
-        if mime_type != "application/pdf":
+        print(
+            "MIME:",
+            mime_type
+        )
+
+        print(
+            "Extension:",
+            extension
+        )
+
+        # ----------------------------------------------------
+        # ALLOWED TYPES
+        # ----------------------------------------------------
+
+        if mime_type not in {
+            "application/pdf",
+            "text/plain",
+        }:
 
             raise HTTPException(
                 status_code=400,
-                detail="Currently only PDF documents are supported."
+                detail="Unsupported document type."
             )
 
         # ----------------------------------------------------
@@ -549,8 +789,13 @@ async def upload_document(request: Request):
 
             category = "common"
 
-        print("\nDOCUMENT CATEGORY:")
-        print(category)
+        print(
+            "\nDOCUMENT CATEGORY:"
+        )
+
+        print(
+            category
+        )
 
         # ----------------------------------------------------
         # SAFE DOCUMENT ID
@@ -578,8 +823,22 @@ async def upload_document(request: Request):
             DOCUMENTS_FOLDER / filename
         )
 
-        print("\nDOCUMENT PATH:")
-        print(file_path)
+        print(
+            "\nDOCUMENT PATH:"
+        )
+
+        print(
+            file_path
+        )
+
+        # ----------------------------------------------------
+        # ENSURE DIRECTORY EXISTS
+        # ----------------------------------------------------
+
+        DOCUMENTS_FOLDER.mkdir(
+            parents=True,
+            exist_ok=True
+        )
 
         # ----------------------------------------------------
         # WRITE FILE
@@ -589,7 +848,9 @@ async def upload_document(request: Request):
             file_data
         )
 
-        print("\nPDF SAVED SUCCESSFULLY.")
+        print(
+            "\nDOCUMENT SAVED SUCCESSFULLY."
+        )
 
         # ----------------------------------------------------
         # INGEST
@@ -601,8 +862,13 @@ async def upload_document(request: Request):
             category=category,
         )
 
-        print("\nINGEST RESULT:")
-        print(result)
+        print(
+            "\nINGEST RESULT:"
+        )
+
+        print(
+            result
+        )
 
         # ----------------------------------------------------
         # RESPONSE
@@ -633,16 +899,25 @@ async def upload_document(request: Request):
 # DELETE
 # /delete
 #
-# EXPECTED REQUEST:
+# ACCEPTED:
 #
 # {
 #     "user_role": "admin",
 #     "document_id": "example"
 # }
+#
+# OR:
+#
+# {
+#     "department": "ADMIN",
+#     "document_id": "example"
+# }
 # ============================================================
 
 @app.post("/delete")
-async def delete_rag_document(request: Request):
+async def delete_rag_document(
+    request: Request
+):
 
     # --------------------------------------------------------
     # LOG EXACT INCOMING REQUEST
@@ -670,8 +945,13 @@ async def delete_rag_document(request: Request):
                 detail="Request body must contain valid JSON."
             )
 
-        print("PARSED JSON:")
-        print(data)
+        print(
+            "PARSED JSON:"
+        )
+
+        print(
+            data
+        )
 
         # ----------------------------------------------------
         # VALIDATE REQUEST
@@ -685,18 +965,27 @@ async def delete_rag_document(request: Request):
 
         except Exception as e:
 
-            print("\n❌ DELETE REQUEST VALIDATION ERROR:")
-            print(str(e))
+            print(
+                "\n❌ DELETE REQUEST VALIDATION ERROR:"
+            )
+
+            print(
+                str(e)
+            )
 
             raise HTTPException(
                 status_code=422,
                 detail=str(e)
             )
 
-        print("\nVALIDATED DELETE REQUEST:")
+        print(
+            "\nVALIDATED DELETE REQUEST:"
+        )
+
         print(
             {
                 "user_role": request_data.user_role,
+                "department": request_data.department,
                 "document_id": request_data.document_id,
             }
         )
@@ -705,12 +994,28 @@ async def delete_rag_document(request: Request):
         # ROLE
         # ----------------------------------------------------
 
+        try:
+
+            raw_role = request_data.get_role()
+
+        except ValueError as e:
+
+            raise HTTPException(
+                status_code=422,
+                detail=str(e)
+            )
+
         role = normalize_role(
-            request_data.user_role
+            raw_role
         )
 
-        print("\nNORMALIZED ROLE:")
-        print(role)
+        print(
+            "\nNORMALIZED ROLE:"
+        )
+
+        print(
+            role
+        )
 
         # ----------------------------------------------------
         # ONLY ADMIN CAN DELETE
@@ -727,12 +1032,29 @@ async def delete_rag_document(request: Request):
         # DELETE
         # ----------------------------------------------------
 
-        delete_document(
+        deleted_count = delete_document(
             request_data.document_id
         )
 
-        print("\nDOCUMENT DELETED:")
-        print(request_data.document_id)
+        print(
+            "\nDOCUMENT DELETED:"
+        )
+
+        print(
+            request_data.document_id
+        )
+
+        print(
+            "CHUNKS DELETED:"
+        )
+
+        print(
+            deleted_count
+        )
+
+        # ----------------------------------------------------
+        # RESPONSE
+        # ----------------------------------------------------
 
         return {
             "error": False

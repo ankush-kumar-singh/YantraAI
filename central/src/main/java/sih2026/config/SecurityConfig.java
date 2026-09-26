@@ -13,6 +13,8 @@ package sih2026.config;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -26,17 +28,24 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
+
+    @Bean
+    public SessionRegistry sessionRegistry() {
+        return new SessionRegistryImpl();
+    }
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/register", "/login").permitAll()
+                        .requestMatchers("/register", "/login", "/csrf").permitAll()
                         .requestMatchers("/admin/**").hasRole(Department.ADMIN.toString())
                         .anyRequest().authenticated()
                 )
 
                 .formLogin(form -> form
                         .loginProcessingUrl("/login")
+                        .loginPage("/login")
                         .successHandler((request, response, authentication) -> {
                             response.setStatus(200);
                             response.getWriter().write("Login successful");
@@ -55,11 +64,15 @@ public class SecurityConfig {
                         .logoutSuccessHandler((request, response, authentication) -> {
                             response.setStatus(200);
                             response.getWriter().write("Logged out");
+                            response.sendRedirect("/");
                         })
+                        .invalidateHttpSession(true)
+                        .deleteCookies("JSESSIONID")
                 )
 
                 .sessionManagement(session -> session
-                        .maximumSessions(1)
+                        .maximumSessions(2)
+                        .sessionRegistry(sessionRegistry())
                 );
 
         return http.build();

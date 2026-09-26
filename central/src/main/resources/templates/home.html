@@ -1,137 +1,565 @@
+<!--
+/*
+ * Copyright (c) 2026 Anish Kumar Shaw
+ *
+ * Licensed under the MIT License.
+ * See the LICENSE file in the project root for license terms.
+ *
+ * Original project:
+ * https://github.com/anonymous6291/sih2026
+ */
+-->
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
-
-    <title>AI Chat</title>
-
+    <title>Vent AI</title>
     <!-- STOMP client -->
     <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.1.1/bundles/stomp.umd.min.js"></script>
-
-    <link href="admin_style.css" rel="stylesheet">
+    <link href="style.css" rel="stylesheet">
 </head>
-
 <body>
-
-<div class="app">
-
-    <!-- ================= SIDEBAR ================= -->
-
-    <aside class="sidebar" id="sidebar">
-
+<div class="app-container">
+    <!-- Collapsible Sidebar -->
+    <nav class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <div class="logo">
-                AI
+            <!-- User Tab moved to the left side of the toggle button -->
+            <div class="user-tab" data-tab="welcome-page">
+                <span class="profile-icon" id="profile-icon">👤</span>
+                <span class="profile-name" id="profile-name">Profile</span>
             </div>
+            <button class="toggle-btn" id="toggle-btn">☰</button>
+        </div>
 
-            <button class="close-sidebar" id="closeSidebar">
-                ×
+        <!-- ========================================== -->
+        <!-- PLACE THIS IN YOUR EXISTING LEFT SIDEBAR   -->
+        <!-- ========================================== -->
+        <div class="chat-sidebar-content" id="chat-sidebar-content">
+            <button class="chat-new-btn" id="chat-new-btn">
+                <span class="chat-new-btn-icon">
+                    <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="chatGrad" x1="0%" x2="100%" y1="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFEA00"/>
+      <stop offset="100%" stop-color="#FF3D00"/>
+    </linearGradient>
+    <filter height="140%" id="chatGlow" width="140%" x="-20%" y="-20%">
+      <feGaussianBlur result="blur" stdDeviation="3"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g fill="none" filter="url(#chatGlow)" stroke="url(#chatGrad)" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Chat Bubble Outline -->
+    <path d="M 25 25
+             H 55
+             M 75 45
+             V 60 A 10 10 0 0 1 65 70
+             H 45
+             L 25 85 L 35 70
+             H 25 A 10 10 0 0 1 15 60
+             V 35 A 10 10 0 0 1 25 25"
+          stroke-width="4"/>
+
+      <!-- 3 Glowing Typing Dots -->
+    <circle cx="32" cy="47.5" fill="url(#chatGrad)" r="2.5" stroke="none"/>
+    <circle cx="45" cy="47.5" fill="url(#chatGrad)" r="2.5" stroke="none"/>
+    <circle cx="58" cy="47.5" fill="url(#chatGrad)" r="2.5" stroke="none"/>
+
+      <!-- Massive Glowing '+' Symbol -->
+    <path d="M 75 13 V 37 M 63 25 H 87" stroke-width="4.5"/>
+  </g>
+</svg>
+                </span>
+                <span class="chat-new-btn-text">New Chat</span>
             </button>
-        </div>
-
-        <button class="new-chat-button" id="newChatButton">
-            <span class="plus">+</span>
-            New chat
-        </button>
-
-        <div class="history-title">
-            Chats
-        </div>
-
-        <div class="chat-history" id="chatHistory">
-            <!-- Chat history will be inserted here -->
-        </div>
-
-        <div class="sidebar-footer">
-            <div class="connection-status">
-                <span id="connectionDot"></span>
-                <span id="connectionText">Connecting...</span>
+            <div class="chat-history-section" id="chat-history-section">
+                <div class="chat-history-header">History</div>
+                <ul class="chat-history-list" id="chat-history-list">
+                    <li class="chat-history-empty" id="chat-history-empty">Start a new chat!</li>
+                </ul>
             </div>
         </div>
+        <div class="sidebar-menus">
+            <div class="sidebar-menu-header" id="sidebar-menu-header">Accessories</div>
+            <ul class="sidebar-menu">
+                <li class="menu-item" data-tab="code">
+                    <span class="icon"><svg height="100%" viewBox="0 0 100 100" width="100%"
+                                            xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Vibrant "Execution/Run" Gradient -->
+    <linearGradient id="execGrad" x1="0%" x2="100%" y1="0%" y2="100%">
+      <stop offset="0%" stop-color="#76FF03"/> <!-- Neon Green -->
+      <stop offset="100%" stop-color="#FFEA00"/> <!-- Bright Yellow -->
+    </linearGradient>
 
-    </aside>
+      <!-- Outer Glow Filter -->
+    <filter height="140%" id="execGlow" width="140%" x="-20%" y="-20%">
+      <feGaussianBlur result="blur" stdDeviation="3"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
 
+  <g filter="url(#execGlow)">
+    <!-- Terminal Window Outline (with bottom-right corner intentionally cut out) -->
+    <path d="M 58 85 H 25 A 10 10 0 0 1 15 75 V 25 A 10 10 0 0 1 25 15 H 75 A 10 10 0 0 1 85 25 V 58"
+          fill="none" stroke="url(#execGrad)" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
 
-    <!-- ================= MAIN AREA ================= -->
+      <!-- Terminal Header Bar Line -->
+    <line fill="none" stroke="url(#execGrad)" stroke-linecap="round" stroke-width="3" x1="15" x2="85" y1="32" y2="32"/>
 
-    <main class="main">
+      <!-- Terminal OS Controls (Small top-left dots) -->
+    <circle cx="25" cy="23.5" fill="url(#execGrad)" r="2"/>
+    <circle cx="33" cy="23.5" fill="url(#execGrad)" r="2"/>
+    <circle cx="41" cy="23.5" fill="url(#execGrad)" r="2"/>
 
-        <!-- Top bar -->
+      <!-- Code Prompt (>_) -->
+    <path d="M 30 48 L 40 56 L 30 64" fill="none" stroke="url(#execGrad)" stroke-linecap="round" stroke-linejoin="round"
+          stroke-width="4"/>
+    <line fill="none" stroke="url(#execGrad)" stroke-linecap="round" stroke-width="4" x1="46" x2="60" y1="64" y2="64"/>
 
-        <header class="topbar">
+      <!-- Floating Action Button (Play/Run) Frame -->
+    <circle cx="76" cy="76" fill="none" r="15" stroke="url(#execGrad)" stroke-width="4"/>
 
-            <button class="menu-button" id="menuButton">
-                ☰
-            </button>
+      <!-- Filled Play Triangle inside the Action Button -->
+    <path d="M 72 69 L 85 76 L 72 83 Z" fill="url(#execGrad)" stroke="url(#execGrad)" stroke-linejoin="round"
+          stroke-width="2"/>
+  </g>
+</svg>
 
-            <div class="current-chat-title" id="currentChatTitle">
-                New chat
-            </div>
+                    </span>
+                    <span class="text">Execute Code</span>
+                </li>
+                <li class="menu-item" data-tab="rag">
+                    <span class="icon"><svg height="100%" viewBox="0 0 100 100" width="100%"
+                                            xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="ragGrad" x1="0%" x2="100%" y1="0%" y2="100%">
+      <stop offset="0%" stop-color="#00E5FF"/>
+      <stop offset="100%" stop-color="#D500F9"/>
+    </linearGradient>
+    <filter height="140%" id="ragGlow" width="140%" x="-20%" y="-20%">
+      <feGaussianBlur result="blur" stdDeviation="3"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
 
-        </header>
+  <g fill="none" filter="url(#ragGlow)" stroke="url(#ragGrad)" stroke-linecap="round" stroke-linejoin="round"
+     stroke-width="4">
+    <ellipse cx="25" cy="40" rx="14" ry="6"/>
+    <path d="M11 40 L11 65 C11 72 39 72 39 65 L39 40"/>
+    <path d="M11 53 C11 60 39 60 39 53"/>
+    <path d="M42 50 L50 50" stroke-dasharray="4 4" stroke-width="3"/>
+    <circle cx="60" cy="50" r="9"/>
+    <line stroke-width="5" x1="66" x2="73" y1="56" y2="63"/>
+    <path d="M85 20 Q85 35 100 35 Q85 35 85 50 Q85 35 70 35 Q85 35 85 20 Z" fill="url(#ragGrad)" stroke="none"/>
+  </g>
+</svg>
 
+</span>
+                    <span class="text">Knowledge Base</span>
+                </li>
+                <li class="menu-item" data-tab="notices">
+                    <span class="icon"><svg
+                            height="100%"
+                            preserveAspectRatio="xMidYMid meet"
+                            viewBox="0 0 100 100"
+                            width="100%"
+                            xmlns="http://www.w3.org/2000/svg"
+                    >
+  <defs>
+    <linearGradient id="noticeGrad" x1="0%" x2="100%" y1="0%" y2="100%">
+      <stop offset="0%" stop-color="#FF9100"/>
+      <stop offset="100%" stop-color="#FF1744"/>
+    </linearGradient>
 
-        <!-- Messages -->
+    <filter
+            height="200%"
+            id="noticeGlow"
+            width="200%"
+            x="-50%"
+            y="-50%"
+    >
+      <feGaussianBlur result="blur" stdDeviation="3"/>
 
-        <section class="messages" id="messages">
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
 
-            <div class="welcome" id="welcome">
+  <g
+          fill="none"
+          filter="url(#noticeGlow)"
+          stroke="url(#noticeGrad)"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="5"
+  >
+    <!-- Notification rays -->
+    <path
+            d="M50 15V5
+         M22 28L14 20
+         M78 28L86 20"
+            stroke-width="4"
+    />
 
-                <div class="welcome-icon">
-                    AI
+      <!-- Bell -->
+    <path
+            d="M30 55
+         C30 25 70 25 70 55
+         L82 75
+         H18
+         Z"
+            fill="url(#noticeGrad)"
+            fill-opacity="0.1"
+    />
+
+      <!-- Bell clapper -->
+    <path
+            d="M42 75
+         A8 8 0 0 0 58 75"
+            stroke-width="4"
+    />
+
+      <!-- Notification indicator -->
+    <circle
+            class="notice-indicator hidden"
+            cx="15"
+            cy="20"
+            fill="#FF1744"
+            id="notice-indicator"
+            r="16"
+            stroke="#121212"
+            stroke-width="2"
+    />
+  </g>
+</svg>
+</span>
+                    <span class="text">Notices</span>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Center Display Area -->
+    <main class="main-content">
+        <section class="content-section active" id="welcome-page">
+            <div class="welcome-section" id="welcome-wrapper">
+                <!-- Ambient Background Elements -->
+                <div class="welcome-background">
+                    <div class="welcome-orb welcome-orb-1"></div>
+                    <div class="welcome-orb welcome-orb-2"></div>
                 </div>
 
-                <h1>How can I help you?</h1>
-
-                <p>
-                    Ask anything or start a new conversation.
-                </p>
-
+                <!-- Main Content -->
+                <div class="welcome-content" id="welcome-card">
+                    <h1 class="welcome-title" id="welcome-heading">Welcome to Vent AI</h1>
+                    <p class="welcome-subtitle">Make your tasks easier and experience the next generation of digital
+                        elegance.</p>
+                    <button class="welcome-cta" id="welcome-btn-start">Get Started</button>
+                </div>
             </div>
-
         </section>
 
+        <section class="content-section" id="profile"></section>
 
-        <!-- Input -->
+        <section class="content-section" id="code">
+            <div class="code-area">
+                <div class="code-custom-editor-container" id="code-custom-editor">
 
-        <footer class="input-area">
+                    <!-- Main Editor Interface (Left Side) -->
+                    <main class="code-editor-main">
+                        <div class="code-editor-toolbar">
+                            <div class="code-toolbar-left">
+                                <select class="code-dark-dropdown" id="code-language-select">
+                                </select>
+                            </div>
+                            <div class="code-toolbar-right">
+                                <button class="code-run-button" id="code-run-btn">
+                                    <svg fill="none" height="12" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                                         stroke-width="2" style="margin-right: 5px;" viewBox="0 0 24 24"
+                                         width="12">
+                                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                                    </svg>
+                                    Run
+                                </button>
+                            </div>
+                        </div>
 
-            <div class="input-container">
-                <button class="send-button" id="fileButton">↑</button>
-                <input type="file" id="fileInput" hidden multiple>
-                <ul id="fileList"></ul>
+                        <!-- Text Editor Area -->
+                        <div class="code-code-area-wrapper">
+                        <textarea class="code-code-area" id="code-code-input" placeholder="// Write your code here..."
+                                  spellcheck="false"></textarea>
+                        </div>
 
-                <textarea
-                        autocomplete="off"
-                        id="messageInput"
-                        placeholder="Message AI..."
-                        rows="1">
-                </textarea>
+                        <!-- NEW: Output Terminal Area -->
+                        <div class="code-output-panel">
+                            <div class="code-output-header">
+                                <span class="code-output-title">OUTPUT</span>
+                                <button class="code-icon-button" id="code-clear-output-btn" title="Clear Output">
+                                    <svg fill="none" height="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                                         stroke-width="2" viewBox="0 0 24 24" width="14">
+                                        <line x1="18" x2="6" y1="6" y2="18"></line>
+                                        <line x1="6" x2="18" y1="6" y2="18"></line>
+                                    </svg>
+                                </button>
+                            </div>
+                            <div class="code-output-content" id="code-output-content">
+                                <div class="code-output-line code-system dummy-output"
+                                     id="dummy-output">Output will appear here.
+                                </div>
+                            </div>
+                        </div>
+                    </main>
 
-                <button
-                        class="send-button"
-                        id="sendButton"
-                        title="Send">
+                    <!-- Sidebar for Selected Documents (Right Side) -->
+                    <aside class="code-editor-sidebar">
+                        <div class="code-sidebar-header">
+                            <h3>EXPLORER</h3>
+                            <label class="code-custom-file-upload" for="code-doc-upload">
+                                <svg fill="none" height="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                                     stroke-width="2" style="margin-right: 4px;" viewBox="0 0 24 24"
+                                     width="14">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="17 8 12 3 7 8"></polyline>
+                                    <line x1="12" x2="12" y1="3" y2="15"></line>
+                                </svg>
+                                Browse
+                            </label>
+                            <input id="code-doc-upload" multiple type="file"/>
+                        </div>
+                        <div class="code-sidebar-section-title">SELECTED DOCUMENTS</div>
+                        <ul class="code-docs-list" id="code-selected-docs-list">
+                            <!-- Selected files will appear here -->
+                        </ul>
+                    </aside>
 
-                    Send
-
-                </button>
-
+                </div>
             </div>
+        </section>
 
-            <div class="input-disclaimer">
-                AI can make mistakes. Check important information.
+        <section class="content-section" id="chat-area">
+            <div class="chat-main-interface" id="chat-main-interface">
+
+                <!-- Message History Area -->
+                <div class="chat-messages-container" id="chat-messages-container">
+                    <!-- Messages & Events (thinking, tools, response) will appear here -->
+                    <div class="chat-welcome-msg" id="chat-welcome-msg">
+                        Start a new conversation or select a previous chat.
+                    </div>
+
+                    <!-- Event showing loader
+                    <div id="chat-event-main-widget" class="chat-event-wrapper">
+
+                        <div class="chat-event-loader-container">
+                            <div class="chat-event-spinner-glow"></div>
+                            <div class="chat-event-spinner"></div>
+                        </div>
+
+                        <div class="chat-event-text-container">
+                            <span id="chat-event-dynamic-text" class="chat-event-status-text">Initializing...</span>
+                        </div>
+
+                        <button id="chat-event-stop-btn" class="chat-event-action-btn">
+                            <div class="chat-event-btn-indicator"></div>
+                            Stop
+                        </button>
+
+                    </div>-->
+                </div>
+
+                <!-- Bottom Input Area -->
+                <div class="chat-bottom-bar" id="chat-bottom-bar">
+                    <!-- Shows selected file before sending -->
+                    <div class="chat-hidden" id="chat-files-list-preview">
+                        <!--<div id="chat-file-preview" class="chat-file-preview">
+                            <span id="chat-file-name"></span>
+                            <button id="chat-file-remove" class="chat-icon-btn">✖</button>
+                        </div>-->
+                    </div>
+
+                    <div class="chat-input-wrapper">
+                        <!-- Upload Document Button -->
+                        <label class="chat-file-label" for="chat-file-upload" title="Attach Document">
+                            <svg fill="none" height="100%" viewBox="0 0 24 24" width="100%"
+                                 xmlns="http://www.w3.org/2000/svg">
+                                <defs>
+                                    <!-- Ambient Backlight to cast a glow on your black background -->
+                                    <radialGradient cx="50%" cy="50%" id="hudGlow" r="50%">
+                                        <stop offset="0%" stop-color="#D500F9" stop-opacity="0.25"/>
+                                        <stop offset="100%" stop-color="#D500F9" stop-opacity="0"/>
+                                    </radialGradient>
+
+                                    <!-- Vibrant Cyber Gradient for the main action elements -->
+                                    <linearGradient id="cyberArrow" x1="0%" x2="100%" y1="100%" y2="0%">
+                                        <stop offset="0%" stop-color="#00E5FF"/>
+                                        <stop offset="100%" stop-color="#D500F9"/>
+                                    </linearGradient>
+                                </defs>
+
+                                <!-- Glowing background sphere -->
+                                <circle cx="12" cy="12" fill="url(#hudGlow)" r="11"/>
+
+                                <!-- Dotted Outer Orbit (stroke-dasharray="0 5" + round caps creates perfect dots) -->
+                                <circle cx="12" cy="12" r="9" stroke="rgba(213, 0, 249, 0.4)" stroke-dasharray="0 5"
+                                        stroke-linecap="round" stroke-width="1.5"/>
+
+                                <!-- Sweeping Data Arc (Solid accent on the top right) -->
+                                <path d="M12 3 a9 9 0 0 1 9 9" opacity="0.8" stroke="#00E5FF" stroke-linecap="round"
+                                      stroke-width="1"/>
+
+                                <!-- Minimalist Base Platform -->
+                                <line stroke="#00E5FF" stroke-linecap="round" stroke-width="2" x1="8" x2="16" y1="16"
+                                      y2="16"/>
+
+                                <!-- Sharp, piercing Upload Arrow -->
+                                <path d="M12 16 V7 m0 0 L8.5 10.5 m3.5 -3.5 L15.5 10.5" stroke="url(#cyberArrow)"
+                                      stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25"/>
+                            </svg>
+                            <input class="chat-hidden-input" id="chat-file-upload" multiple type="file"/>
+                        </label>
+
+                        <!-- Chat Input -->
+                        <textarea class="chat-text-input" id="chat-text-input" placeholder="Type your message here..."
+                                  rows="1"></textarea>
+
+                        <!-- Model Selection -->
+                        <select class="chat-model-select" id="chat-model-select">
+                            <option value="model-v1">Base Model V1</option>
+                            <option value="model-v2-pro">Pro Model V2</option>
+                            <option value="model-tools">Tools Model</option>
+                        </select>
+
+                        <!-- Send Button -->
+                        <button class="chat-send-btn" id="chat-send-btn">
+                            <svg fill="none" height="100%" viewBox="0 0 24 24" width="100%"
+                                 xmlns="http://www.w3.org/2000/svg">
+                                <defs>
+                                    <!-- Soft ambient engine glow behind the icon -->
+                                    <radialGradient cx="30%" cy="50%" id="sendGlow" r="60%">
+                                        <stop offset="0%" stop-color="#00FF87" stop-opacity="0.25"/>
+                                        <stop offset="100%" stop-color="#60EFFF" stop-opacity="0"/>
+                                    </radialGradient>
+
+                                    <!-- High-velocity gradient for the main body -->
+                                    <linearGradient id="warpSpeed" x1="0%" x2="100%" y1="0%" y2="0%">
+                                        <stop offset="0%" stop-color="#00FF87"/>
+                                        <stop offset="100%" stop-color="#60EFFF"/>
+                                    </linearGradient>
+
+                                    <!-- Mask to slice a "thrust channel" right through the center -->
+                                    <mask id="thrustMask">
+                                        <rect fill="white" height="100%" width="100%"/>
+                                        <line stroke="black" stroke-linecap="round" stroke-width="1.5" x1="8" x2="18" y1="12"
+                                              y2="12"/>
+                                    </mask>
+                                </defs>
+
+                                <!-- Background Light Cast -->
+                                <circle cx="10" cy="12" fill="url(#sendGlow)" r="12"/>
+
+                                <!-- Kinetic Speed Trails left behind the plane -->
+                                <path d="M1 12h3 M2 7l2 1 M2 17l2 -1" stroke="rgba(0, 255, 135, 0.5)" stroke-linecap="round"
+                                      stroke-width="1.5"/>
+
+                                <!-- Holographic After-Image (Offset to the left to create intense forward motion) -->
+                                <path d="M 4 5 L 21 12 L 4 19 L 8 12 Z" stroke="rgba(96, 239, 255, 0.4)"
+                                      stroke-linejoin="round" stroke-width="1" transform="translate(-3, 0)"/>
+
+                                <!-- Main Solid Arrow with center thrust cutout -->
+                                <path d="M 4 5 L 21 12 L 4 19 L 8 12 Z" fill="url(#warpSpeed)" mask="url(#thrustMask)"
+                                      stroke="url(#warpSpeed)" stroke-linejoin="round" stroke-width="0.5"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
             </div>
+        </section>
 
-        </footer>
+        <section class="content-section" id="rag">
+            <div class="rag-container">
+                <h2 class="rag-header">Knowledge Base Documents</h2>
+
+                <div class="rag-upload-section">
+                    <input class="rag-file-input" id="rag-file-input" multiple type="file">
+                    <button class="rag-upload-btn" id="rag-upload-btn">Upload</button>
+                </div>
+
+                <div class="rag-list-container">
+                    <h3 class="rag-list-title">Uploaded Documents</h3>
+                    <ul class="rag-doc-list" id="rag-doc-list">
+                        <!-- Document items will be injected here via JavaScript -->
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section class="content-section" id="notices">
+            <div class="notice-wrapper-holder">
+                <div class="notice-theme-dark" id="notice-wrapper">
+                    <!-- Notice List View -->
+                    <div class="notice-view-active" id="notice-list-view">
+                        <div class="notice-header">
+                            <h2 class="notice-title">Notices</h2>
+                            <span class="notice-badge" id="notice-unread-count">0 Unread</span>
+                        </div>
+                        <div class="notice-scroll-area" id="notice-list-container">
+                            <!-- Notice items will be injected here via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Notice Detail View -->
+                    <div class="notice-view-hidden" id="notice-detail-view">
+                        <button class="notice-action-btn" id="notice-btn-back">
+                            <svg class="notice-icon" fill="none" stroke="currentColor" stroke-width="2"
+                                 viewBox="0 0 24 24">
+                                <path d="M19 12H5M12 19l-7-7 7-7"/>
+                            </svg>
+                            Back
+                        </button>
+                        <div class="notice-scroll-area" id="notice-detail-content">
+                            <h3 class="notice-detail-heading" id="notice-detail-desc"></h3>
+                            <div class="notice-meta-text" id="notice-detail-meta"></div>
+                            <div class="notice-divider"></div>
+                            <div class="notice-body-text" id="notice-detail-msg"></div>
+                        </div>
+                        <!-- Loading Spinner -->
+                        <div class="notice-view-hidden" id="notice-loading-spinner">
+                            <div class="notice-spinner"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
 
     </main>
-
+    <!-- Query Modal Structure -->
+    <div class="query-modal-hidden" id="query-modal-overlay">
+        <div class="query-modal-container" id="query-modal-box">
+            <div class="query-modal-message">
+                <p id="query-modal-text"></p>
+            </div>
+            <div class="query-modal-button-group" id="query-modal-actions">
+                <button class="query-modal-btn query-modal-btn-secondary" id="query-modal-btn-cancel">Cancel</button>
+                <button class="query-modal-btn query-modal-btn-primary" id="query-modal-btn-ok">OK</button>
+            </div>
+        </div>
+    </div>
 </div>
 
-
-<script src="admin_script.js"></script>
-
+<script src="script.js"></script>
 </body>
 </html>

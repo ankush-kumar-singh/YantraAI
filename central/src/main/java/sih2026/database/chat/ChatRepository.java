@@ -23,4 +23,6 @@ public interface ChatRepository extends JpaRepository<Chat, Long> {
     boolean existsByUsernameAndDepartmentAndChatId(String username, Department department, String chatId);
 
     void deleteByUsernameAndDepartmentAndChatId(String username, Department department, String chatId);
+
+    void deleteAllByUsername(String username);
 }

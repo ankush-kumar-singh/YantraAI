@@ -46,4 +46,9 @@ public class ChatService {
     public void deleteChat(String username, Department department, String chatId) {
         chatRepository.deleteByUsernameAndDepartmentAndChatId(username, department, chatId);
     }
+
+    @Transactional
+    public void deleteAllChatsForUsername(String username) {
+        chatRepository.deleteAllByUsername(username);
+    }
 }

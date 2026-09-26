@@ -27,29 +27,11 @@ public class NoticeService {
     }
 
     public List<NoticeInfo> getAllNotices(String username, Department department) {
-        return noticeRepository.findAllByUsernameAndDepartment(username, department)
-                .stream().map(notice -> new NoticeInfo(
-                                notice.getNoticeId(),
-                                notice.getDescription(),
-                                "",
-                                notice.isSeen(),
-                                notice.getTime().toString()
-                        )
-                )
-                .toList();
+        return noticeRepository.findAllByUsernameAndDepartment(username, department).stream().map(notice -> new NoticeInfo(notice.getNoticeId(), notice.getDescription(), "", notice.isSeen(), notice.getTime().toString())).toList();
     }
 
     public List<NoticeInfo> getUnseenNotices(String username, Department department) {
-        return noticeRepository.findAllByUsernameAndDepartmentAndSeen(username, department, false)
-                .stream().map(notice -> new NoticeInfo(
-                                notice.getNoticeId(),
-                                notice.getDescription(),
-                                "",
-                                notice.isSeen(),
-                                notice.getTime().toString()
-                        )
-                )
-                .toList();
+        return noticeRepository.findAllByUsernameAndDepartmentAndSeen(username, department, false).stream().map(notice -> new NoticeInfo(notice.getNoticeId(), notice.getDescription(), "", notice.isSeen(), notice.getTime().toString())).toList();
     }
 
     public NoticeInfo getNotice(String username, Department department, String noticeId) {
@@ -65,13 +47,7 @@ public class NoticeService {
             noticeRepository.save(notice);
         }
 
-        return new NoticeInfo(
-                notice.getNoticeId(),
-                notice.getDescription(),
-                notice.getMessage(),
-                notice.isSeen(),
-                notice.getTime().toString()
-        );
+        return new NoticeInfo(notice.getNoticeId(), notice.getDescription(), notice.getMessage(), notice.isSeen(), notice.getTime().toString());
     }
 
     public List<NoticeDetailProjection> getAllNoticesForDepartment(Department department) {
@@ -79,14 +55,7 @@ public class NoticeService {
     }
 
     public void issueNotice(String username, Department department, String noticeId, String description, String message, LocalDateTime issueTime) {
-        Notice notice = new Notice(
-                username,
-                department,
-                noticeId,
-                description,
-                message,
-                issueTime
-        );
+        Notice notice = new Notice(username, department, noticeId, description, message, issueTime);
 
         noticeRepository.save(notice);
     }
@@ -94,6 +63,11 @@ public class NoticeService {
     @Transactional
     public boolean deleteNoticeForDepartment(Department department, String noticeId) {
         return noticeRepository.deleteAllByDepartmentAndNoticeId(department, noticeId) > 0;
+    }
+
+    @Transactional
+    public void deleteAllNoticesForUsername(String username) {
+        noticeRepository.deleteAllByUsername(username);
     }
 
     public record NoticeInfo(String notice_id, String description, String message, boolean seen, String time) {

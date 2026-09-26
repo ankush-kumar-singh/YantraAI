@@ -10,6 +10,7 @@ package sih2026.database.document;
  * https://github.com/anonymous6291/sih2026
  */
 
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 import sih2026.database.user.Department;
 
@@ -52,5 +53,10 @@ public class DocumentService {
 
     public boolean documentExists(String username, Department department, String documentId) {
         return documentRepository.existsByUsernameAndDepartmentAndDocumentId(username, department, documentId);
+    }
+
+    @Transactional
+    public void deleteAllDocumentsForUsername(String username) {
+        documentRepository.deleteAllByUsername(username);
     }
 }

@@ -23,4 +23,6 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
     Optional<Document> findByDocumentId(String documentId);
 
     boolean existsByUsernameAndDepartmentAndDocumentId(String username, Department department, String documentId);
+
+    void deleteAllByUsername(String username);
 }

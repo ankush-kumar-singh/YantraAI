@@ -38,4 +38,6 @@ public interface NoticeRepository extends JpaRepository<Notice, Long> {
     List<NoticeDetailProjection> findAllUniqueDepartmentAndNoticeIdPair(String department);
 
     long deleteAllByDepartmentAndNoticeId(Department department, String noticeId);
+
+    void deleteAllByUsername(String username);
 }

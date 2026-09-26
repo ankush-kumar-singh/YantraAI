@@ -19,6 +19,7 @@ public class CsrfController {
 
     @GetMapping("/csrf")
     public CsrfToken csrf(CsrfToken token) {
+        token.getHeaderName();
         return token;
     }
 }

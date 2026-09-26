@@ -88,7 +88,7 @@ public class ChatHistory {
         }
     }
 
-    @DeleteMapping("/chatt/{chatId}")
+    @DeleteMapping("/chat/{chatId}")
     public ResponseEntity<Void> deleteChat(@PathVariable("chatId") String chatId, Authentication authentication) {
         try {
             String username = authentication.getName();

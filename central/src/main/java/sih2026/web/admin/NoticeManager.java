@@ -69,8 +69,16 @@ public class NoticeManager {
                         issueTime
                 )
         );
-        NoticeIssueFormat noticeIssueFormat = new NoticeIssueFormat(noticeId, noticeData.description());
-        String noticeIssueFormatString = jsonParser.writeValueAsString(noticeIssueFormat);
+
+        NoticeService.NoticeInfo noticeInfo = new NoticeService.NoticeInfo(
+                noticeId,
+                noticeData.description(),
+                "",
+                false,
+                issueTime.toString()
+        );
+
+        String noticeIssueFormatString = jsonParser.writeValueAsString(noticeInfo);
         userEventSender.sentNoticeToDepartment(department, noticeIssueFormatString);
     }
 
@@ -139,9 +147,6 @@ public class NoticeManager {
     }
 
     public record NoticeData(String description, String message) {
-    }
-
-    public record NoticeIssueFormat(String notice_id, String description) {
     }
 
     public record NoticeShortDetail(String notice_id, String issue_time, String description, String message) {

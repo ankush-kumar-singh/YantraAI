@@ -1,10 +1,10 @@
 # main.py
-import asyncio, base64, os, threading, uuid
+import asyncio, base64, mimetypes, os, threading, uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi              import FastAPI, HTTPException
-from fastapi.responses    import HTMLResponse
+from fastapi.responses    import HTMLResponse, FileResponse
 from pydantic             import BaseModel
 from typing               import List, Optional
 from dotenv               import load_dotenv
@@ -16,6 +16,16 @@ from .llm     import call_llm, SYSTEM_PROMPT
 from .tools   import execute
 from .history import strip, sweep, fit
 from .compact import needed, compact
+
+# python's mimetypes module doesn't reliably know these on every platform —
+# register them explicitly so downloads get a correct Content-Type.
+mimetypes.add_type("application/pdf", ".pdf")
+mimetypes.add_type(
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ".docx"
+)
+mimetypes.add_type(
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ".xlsx"
+)
 
 app = FastAPI(title="Coding Agent")
 
@@ -37,7 +47,7 @@ class InputDoc(BaseModel):
     base64_data:   str
 
 class RunRequest(BaseModel):
-    task:      str
+    query:     str
     context:   Optional[str]          = None
     documents: Optional[List[InputDoc]] = []
 
@@ -53,13 +63,13 @@ def encode(path: str) -> str:
         return base64.b64encode(f.read()).decode()
 
 
-def _new_run(task: str) -> str:
+def _new_run(query: str) -> str:
     run_id = uuid.uuid4().hex[:12]
     with RUNS_LOCK:
         RUNS[run_id] = {
             "run_id":     run_id,
             "status":     "queued",   # queued | running | done | error | stopped
-            "task":       task,
+            "query":      query,
             "events":     [],
             "response":   None,
             "documents":  [],
@@ -184,7 +194,7 @@ def run_agent(run_id: str, run_dir: Path, task: str, context: str) -> tuple[str,
 
         messages.append(message)
 
-        # Compact if needed
+        # Compact if needed — same logic as neural-code
         if needed(usage):
             messages = compact(messages)
             _push_event(run_id, type="compacted")
@@ -222,7 +232,7 @@ def run_agent(run_id: str, run_dir: Path, task: str, context: str) -> tuple[str,
                 _push_event(run_id, type="stopped", iteration=iteration + 1)
                 return summary, created_files
 
-        # After each full turn: shrink old tool output
+        # After each full turn: shrink old tool output (same as neural-code strip)
         strip(messages)
         sweep()  # delete temp spill files from this turn
 
@@ -239,19 +249,27 @@ def run_agent(run_id: str, run_dir: Path, task: str, context: str) -> tuple[str,
 def _execute(run_id: str, req: "RunRequest") -> None:
     with RUNS_LOCK:
         RUNS[run_id]["status"] = "running"
-    logger.log("request_start", {"task": req.task[:100], "run_id": run_id})
+    logger.log("request_start", {"query": req.query[:100], "run_id": run_id})
 
     run_dir = _prepare_run_dir(run_id, req.documents)
 
     context = req.context or ""
     if req.documents:
         names = [d.document_name for d in req.documents]
-        context += f"\n\nInput files saved to input/: {', '.join(names)}"
+        context += (
+            f"\n\nInput files saved to input/: {', '.join(names)}. "
+            "These are plain extracted text saved under their original filename — "
+            "even one named '*.pdf' or '*.docx' is already-extracted text, not the "
+            "original binary file. Read them with read_file like any text file; "
+            "don't try to parse them as PDF/DOCX binaries."
+        )
 
     try:
-        summary, files = run_agent(run_id, run_dir, req.task, context)
+        summary, files = run_agent(run_id, run_dir, req.query, context)
         docs = collect_outputs(run_dir, files)
         persist_outputs(run_id, docs)
+        for d in docs:
+            d["download_url"] = f"/files/{run_id}/{d['document_name']}"
         with RUNS_LOCK:
             run = RUNS[run_id]
             run["response"]  = summary
@@ -271,13 +289,22 @@ def _execute(run_id: str, req: "RunRequest") -> None:
 # ── POST /run — synchronous contract, for a calling agent ───────────────────
 
 @app.post("/run")
+@app.post("/")
 async def run(req: RunRequest):
     """Blocks until the task is done and returns the final result — the
-    original single request-in/response-out contract, for a central agent."""
-    run_id = _new_run(req.task)
+    original single request-in/response-out contract, for a central agent.
+    Registered at both / and /run so a caller pointed at the bare root still
+    works — GET / still serves the web UI below, only POST is aliased here.
+    Response is trimmed to exactly {error, response, documents[document_name,
+    base64_data]} — no internal fields (run_id, events, download_url, etc.)."""
+    run_id = _new_run(req.query)
     await asyncio.to_thread(_execute, run_id, req)
     result = RUNS[run_id]
-    return {"error": result["error"], "response": result["response"], "documents": result["documents"]}
+    docs = [
+        {"document_name": d["document_name"], "base64_data": d["base64_data"]}
+        for d in result["documents"]
+    ]
+    return {"error": result["error"], "response": result["response"], "documents": docs}
 
 
 # ── POST /jobs, GET /jobs/{id}, POST /jobs/{id}/stop — async contract, for the UI ─
@@ -286,7 +313,7 @@ async def run(req: RunRequest):
 async def create_job(req: RunRequest):
     """Starts the task in the background and returns immediately. Poll
     GET /jobs/{run_id} for live progress; POST /jobs/{run_id}/stop to cancel."""
-    run_id = _new_run(req.task)
+    run_id = _new_run(req.query)
     asyncio.create_task(asyncio.to_thread(_execute, run_id, req))
     return {"run_id": run_id}
 
@@ -309,6 +336,22 @@ async def stop_job(run_id: str):
         run["stop"] = True
     _push_event(run_id, type="stop_requested")
     return {"ok": True}
+
+
+@app.get("/files/{run_id}/{filename}")
+async def get_file(run_id: str, filename: str):
+    """
+    Serves a finished output file directly as raw bytes with the correct
+    Content-Type — used by the web UI's download links, and usable directly
+    with curl/wget. This bypasses base64 entirely, which the JSON documents[]
+    field still carries for programmatic /run and /jobs callers.
+    """
+    safe_name = os.path.basename(filename)          # no path traversal
+    path = OUTPUT_ROOT / run_id / safe_name
+    if not path.is_file():
+        raise HTTPException(404, "File not found")
+    media_type = mimetypes.guess_type(safe_name)[0] or "application/octet-stream"
+    return FileResponse(str(path), media_type=media_type, filename=safe_name)
 
 
 # ── GET / — simple web UI for interactive testing ─────────────────────────────
@@ -435,7 +478,7 @@ async function run() {
   }
 
   const body = {
-    task,
+    query: task,
     context:   document.getElementById("ctx").value || null,
     documents: docs,
   };
@@ -495,8 +538,7 @@ function showResult(data) {
     const item = document.createElement("div");
     item.className = "file-item";
     item.innerHTML = `<span>${doc.document_name}</span>
-      <a class="dl" href="data:application/octet-stream;base64,${doc.base64_data}"
-         download="${doc.document_name}">Download</a>`;
+      <a class="dl" href="${doc.download_url}" download="${doc.document_name}">Download</a>`;
     list.appendChild(item);
   }
 }

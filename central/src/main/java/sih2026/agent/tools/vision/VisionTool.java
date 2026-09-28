@@ -24,6 +24,8 @@ import java.util.List;
 @Service
 public class VisionTool implements Tool {
     private static final String TOOL_NAME = "vision";
+    private static final String TOOL_DESCRIPTION = """
+            Use it to describe the content of image and pdf with images.""";
     private static final String TOOL_USAGE_DESCRIPTION = """
             Tool "{name}":
             
@@ -55,6 +57,11 @@ public class VisionTool implements Tool {
     @Override
     public String getToolName() {
         return TOOL_NAME;
+    }
+
+    @Override
+    public String getDescription() {
+        return TOOL_DESCRIPTION;
     }
 
     @Override

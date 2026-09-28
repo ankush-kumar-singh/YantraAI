@@ -2419,12 +2419,14 @@ svg {
     background-color: var(--department-user-chat-msg-user);
     color: var(--department-user-chat-text-dark);
     border-bottom-right-radius: 2px;
+    text-align: right;
 }
 
 .department-user-chat-bubble-ai {
     background-color: var(--department-user-chat-msg-ai);
     color: var(--department-user-chat-text-main);
     border-bottom-left-radius: 2px;
+    text-align: left;
 }
 
 /* Attachments */

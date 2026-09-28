@@ -13,6 +13,7 @@ package sih2026.agent.model.central;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PreDestroy;
 import org.springframework.stereotype.Service;
+import sih2026.agent.tools.ToolManager;
 import sih2026.logging.Logger;
 
 import java.io.BufferedReader;
@@ -30,13 +31,15 @@ import java.util.concurrent.atomic.AtomicReference;
 public class ModelManager {
     private static final String CONFIG_FILE_NAME = "central_models.json";
     private final Logger logger;
+    private final ToolManager toolManager;
     private final ObjectMapper jsonParser = new ObjectMapper();
     private final Map<String, Model> models = new ConcurrentHashMap<>(1);
     private final AtomicReference<Model> defaultModel = new AtomicReference<>(null);
     private final ModelConfigValidator modelConfigValidator = new ModelConfigValidator();
 
-    ModelManager(Logger logger) throws Exception {
+    ModelManager(Logger logger, ToolManager toolManager) throws Exception {
         this.logger = logger;
+        this.toolManager = toolManager;
         try (BufferedReader bufferedReader = Files.newBufferedReader(Path.of(CONFIG_FILE_NAME))) {
             String data = bufferedReader.readAllAsString();
 
@@ -60,7 +63,7 @@ public class ModelManager {
                         throw new IllegalArgumentException("Duplicate model_ids found in the config file of models.");
                     }
 
-                    Model model = new Model(modelData);
+                    Model model = new Model(modelData, toolManager);
 
                     if (modelData.getIs_default()) {
                         defaultModel.set(model);
@@ -115,7 +118,7 @@ public class ModelManager {
         try {
             modelConfigValidator.assertValidConfig(modelConfig);
 
-            Model model = new Model(modelConfig);
+            Model model = new Model(modelConfig, toolManager);
 
             Model prev = models.put(modelConfig.getModel_id(), model);
 
@@ -167,7 +170,7 @@ public class ModelManager {
 
             String config = jsonParser.writeValueAsString(models);
 
-            try (BufferedWriter bufferedWriter = Files.newBufferedWriter(Path.of(config))) {
+            try (BufferedWriter bufferedWriter = Files.newBufferedWriter(Path.of(CONFIG_FILE_NAME))) {
                 bufferedWriter.write(config);
             }
         } catch (Exception e) {

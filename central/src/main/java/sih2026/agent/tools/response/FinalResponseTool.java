@@ -22,6 +22,8 @@ import java.util.List;
 @Service
 public class FinalResponseTool implements Tool {
     private static final String TOOL_NAME = "response";
+    private static final String TOOL_DESCRIPTION = """
+            Use it when you have arrived at final decision, have nothing more to perform or operate on and want to return the result or report.""";
     private static final String TOOL_USAGE_DESCRIPTION = """
             Tool "{name}":
             
@@ -59,6 +61,11 @@ public class FinalResponseTool implements Tool {
     @Override
     public String getToolName() {
         return TOOL_NAME;
+    }
+
+    @Override
+    public String getDescription() {
+        return TOOL_DESCRIPTION;
     }
 
     @Override

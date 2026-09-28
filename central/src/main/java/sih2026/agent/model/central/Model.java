@@ -12,12 +12,14 @@ package sih2026.agent.model.central;
 
 import lombok.Getter;
 import lombok.Setter;
+import sih2026.agent.tools.ToolManager;
 
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class Model {
@@ -26,9 +28,11 @@ public class Model {
     private final HttpClient httpClient;
     private final ModelCommunicator modelCommunicator;
     private final AtomicBoolean isShutdown;
+    private final ToolManager toolManager;
 
-    public Model(ModelConfig modelConfig) throws Exception {
+    public Model(ModelConfig modelConfig, ToolManager toolManager) throws Exception {
         this.modelConfig = modelConfig;
+        this.toolManager = toolManager;
         httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofMinutes(1)).build();
         Class<?> clazz = Class.forName(modelConfig.getHandler_class());
         modelCommunicator = (ModelCommunicator) clazz.getDeclaredConstructor().newInstance();
@@ -51,10 +55,31 @@ public class Model {
         if (isShutdown()) {
             throw new IllegalStateException("Model is not running.");
         }
-        String query = modelCommunicator.parseQueryToJsonString(modelConfig, prompt, conversation);
-        HttpRequest httpRequest = HttpRequest.newBuilder(URI.create(modelConfig.getModel_url())).POST(HttpRequest.BodyPublishers.ofString(query)).build();
+        String query = modelCommunicator.parseQueryToJsonString(modelConfig, prompt, conversation, toolManager);
+
+        HttpRequest.Builder httpRequestBuilder = HttpRequest
+                .newBuilder(URI.create(modelConfig.getModel_url()));
+
+        List<ModelCommunicator.Header> headers = modelCommunicator.getRequestHeaders();
+
+        for (ModelCommunicator.Header header : headers) {
+            httpRequestBuilder = httpRequestBuilder.header(header.name(), header.value());
+        }
+
+        HttpRequest httpRequest = httpRequestBuilder
+
+                .header("Content-Type", "application/json")
+
+                .POST(HttpRequest.BodyPublishers.ofString(query))
+
+                .build();
+
         HttpResponse<String> httpResponse = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString());
+
         String rawResponse = httpResponse.body();
+
+        IO.println("Response: \n\n\n" + rawResponse);
+
         return modelCommunicator.parseResponseAndGetMessage(rawResponse);
     }
 

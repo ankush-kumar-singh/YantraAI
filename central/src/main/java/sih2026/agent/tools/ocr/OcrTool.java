@@ -24,6 +24,8 @@ import java.util.List;
 @Service
 public class OcrTool implements Tool {
     private static final String TOOL_NAME = "ocr";
+    private static final String TOOL_DESCRIPTION = """
+            Always use it to extract texts from images and scanned pdf.""";
     private static final String TOOL_USAGE_DESCRIPTION = """
             Tool "{name}":
             
@@ -56,6 +58,11 @@ public class OcrTool implements Tool {
     @Override
     public String getToolName() {
         return TOOL_NAME;
+    }
+
+    @Override
+    public String getDescription() {
+        return TOOL_DESCRIPTION;
     }
 
     @Override

@@ -527,7 +527,7 @@ Error:
 
     "document_id" : "document id of the document",
 
-    "base64_content" : "base64 encoded content"
+    "base64_content" : "base64 encoded content extracted from the document"
 }
 
 
@@ -553,13 +553,13 @@ Error:
 
     "documents" : [
                         {
-                            "document_name", "java.pdf",
+                            "document_name" : "java.pdf",
 
                             "base64_data" : "base64 encoded data of the contents extracted from the document"
                         },
 
                         {
-                            "document_name", "python.pdf",
+                            "document_name" : "python.pdf",
 
                             "base64_data" : "base64 encoded data of the contents extracted from the document"
                         }
@@ -579,13 +579,13 @@ Error:
 
     "documents" : [
                         {
-                            "document_name", "java.pdf",
+                            "document_name" : "java.pdf",
 
                             "base64_data" : "64Be78sese456458ew......"
                         },
 
                         {
-                            "document_name", "python.pdf",
+                            "document_name" : "python.pdf",
 
                             "base64_data" : "64Be78sese456458ew......"
                         }
@@ -675,6 +675,7 @@ Error:
 }
 
 
+
 ############################################################################################################################################
 #                                            Get System stats (response)   [/admin/systemstats]                                            #
 ############################################################################################################################################
@@ -731,4 +732,17 @@ Error:
 
                 "usage" : 52.55
     }
+}
+
+
+
+############################################################################################################################################
+#                              Stop generating response (request)   [/user/stopresponse, /admin/stopresponse]                              #
+############################################################################################################################################
+                                                     (########  Added  ########)
+
+{
+    "chat_id" : "chat id",
+
+    "message_id" : "message id"
 }

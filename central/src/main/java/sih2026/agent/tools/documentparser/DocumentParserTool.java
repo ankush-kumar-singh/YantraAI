@@ -23,6 +23,8 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class DocumentParserTool implements Tool {
     private static final String TOOL_NAME = "read";
+    private static final String TOOL_DESCRIPTION = """
+            Use it to read content of documents.""";
     private static final String TOOL_USAGE_DESCRIPTION = """
             Tool "{name}":
             
@@ -58,6 +60,11 @@ public class DocumentParserTool implements Tool {
     @Override
     public String getToolName() {
         return TOOL_NAME;
+    }
+
+    @Override
+    public String getDescription() {
+        return TOOL_DESCRIPTION;
     }
 
     @Override

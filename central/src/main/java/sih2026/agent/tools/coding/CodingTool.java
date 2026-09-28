@@ -12,6 +12,7 @@ package sih2026.agent.tools.coding;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import sih2026.agent.tools.Tool;
@@ -35,6 +36,9 @@ import java.util.List;
 @Service
 public class CodingTool implements Tool {
     private static final String TOOL_NAME = "code";
+    private static final String TOOL_DESCRIPTION = """
+            Use it to write code or generate documents. Only use it to write code, perform calculations and generate documents.
+            It cannot read documents so you have to provide the content of the documents.""";
     private static final String TOOL_USAGE_DESCRIPTION = """
             Tool "{name}":
             
@@ -81,12 +85,18 @@ public class CodingTool implements Tool {
         this.documentParserTool = documentParserTool;
         toolManager.registerTool(TOOL_NAME, this);
         jsonParser = new ObjectMapper();
+        jsonParser.configure(SerializationFeature.INDENT_OUTPUT, true);
         jsonParser.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     }
 
     @Override
     public String getToolName() {
         return TOOL_NAME;
+    }
+
+    @Override
+    public String getDescription() {
+        return TOOL_DESCRIPTION;
     }
 
     @Override
@@ -123,6 +133,7 @@ public class CodingTool implements Tool {
 
             return processCodingToolResponse(username, department, codingToolResponse);
         } catch (Exception e) {
+            IO.println(e);
             return new ToolResponse("Error occurred while using the tool.", List.of(), false);
         }
     }
@@ -150,6 +161,7 @@ public class CodingTool implements Tool {
 
         HttpRequest httpRequest = HttpRequest
                 .newBuilder(URI.create(codingToolUrl))
+                .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(requestJson))
                 .build();
 

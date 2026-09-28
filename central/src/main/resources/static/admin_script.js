@@ -11,10 +11,7 @@
 let csrf = null;
 let profileData = null;
 
-const WEBSOCKET_URL =
-    (location.protocol === "https:" ? "wss://" : "ws://") +
-    location.host +
-    "/ws";
+const WEBSOCKET_URL = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws";
 
 let noticeURL = "/topic/notice/";
 
@@ -29,6 +26,8 @@ const chatHistoriesUrl = "/history/chats";
 const chatHistoryUrl = "/history/chat/";
 
 const chatDeleteUrl = "/history/chat/";
+
+const stopResponseUrl = "/app/admin/stopresponse";
 
 const departmentsFetchUrl = "/admin/departments";
 
@@ -184,8 +183,6 @@ function renderContent(contentId) {
         section.classList.remove("active");
     });
 
-    currentChatId = "";
-
     if (contentId === "rag") {
         renderRagDocuments();
     } else if (contentId === "notices") {
@@ -203,6 +200,153 @@ function renderContent(contentId) {
 }
 
 
+
+/*
+################################### Extra ####################################
+ */
+
+
+// ==========================================
+// ###############################################################  UPLOAD FILES  #########################################################
+// ==========================================
+
+async function upload(files) {
+
+    if (csrf === null) {
+        await getCsrfToken();
+    }
+
+    const formData = new FormData();
+
+    files.forEach(file => {
+        console.log(`[System] Uploading ${file.name}...`);
+        formData.append("files", file);
+    });
+
+    try {
+        const response = await fetch("/upload", {
+            method: "POST", headers: {
+                "X-CSRF-TOKEN": csrf.token,
+            }, body: formData
+        });
+
+        if (!response.ok) {
+            throw new Error("Upload failed");
+        }
+
+        const result = await response.json();
+        console.log(result);
+
+        return result;
+    } catch (error) {
+        console.error(error);
+        return null;
+    }
+}
+
+
+// ############################################################ Download ##############################################################
+
+async function saveResponseAsFile(response, fileName) {
+    try {
+
+        // 1. Convert response to a Blob
+        const blob = await response.blob();
+
+        // 2. Create a local object URL for the blob
+        const url = window.URL.createObjectURL(blob);
+
+        // 3. Create a temporary <a> element
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName; // Set the desired file name here
+        document.body.appendChild(a);
+
+        // 4. Trigger the download
+        a.click();
+
+        // 5. Clean up
+        a.remove();
+        window.URL.revokeObjectURL(url);
+        return response.status;
+    } catch (e) {
+        console.log(e)
+    }
+}
+
+
+function encodeBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+
+    let binary = "";
+    bytes.forEach(byte => {
+        binary += String.fromCharCode(byte);
+    });
+
+    return btoa(binary);
+}
+
+function decodeBase64(base64) {
+    const binary = atob(base64);
+
+    const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+
+    return new TextDecoder().decode(bytes);
+}
+
+/*
+           Modal
+ */
+/**
+ * Displays a modal with a query and executes a callback if the user clicks OK.
+ *
+ * @param {string} query - The question or text to display to the user.
+ * @param {function} callback - The function to execute if the user clicks 'OK'.
+ */
+function displayModalAndAsk(query, callback) {
+    // Get modal elements
+    const overlay = document.getElementById('query-modal-overlay');
+    const textElement = document.getElementById('query-modal-text');
+    const btnOk = document.getElementById('query-modal-btn-ok');
+    const btnCancel = document.getElementById('query-modal-btn-cancel');
+
+    // Set the query text
+    textElement.textContent = query;
+
+    // Show the modal by removing the hidden class
+    overlay.classList.remove('query-modal-hidden');
+
+    // Helper function to hide modal and clean up listeners
+    function hideModal() {
+        overlay.classList.add('query-modal-hidden');
+        // Clear onclick handlers to prevent memory leaks or duplicate triggers
+        btnOk.onclick = null;
+        btnCancel.onclick = null;
+    }
+
+    // Attach event to OK button
+    btnOk.onclick = function () {
+        hideModal();
+        if (typeof callback === 'function') {
+            callback();
+        }
+    };
+
+    // Attach event to Cancel button
+    btnCancel.onclick = function () {
+        hideModal();
+    };
+}
+
+
+function formatDateTime(time) {
+    const date = new Date(time);
+
+    return date.toLocaleString("en-IN", {
+        day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true
+    });
+}
+
 // ########################################################## Code Editor ############################################################################
 
 
@@ -212,8 +356,7 @@ function initCodeEditor() {
 
     const languages = new Map();
 
-    languages.set("java",
-        `// Do not remove this class. Write your code inside the "main" method.
+    languages.set("java", `// Do not remove this class. Write your code inside the "main" method.
 
 public class Run {
     public static void main(String[] args) {
@@ -236,8 +379,7 @@ public class Run {
     let defaultLanguage = null;
 
     languages.keys().forEach(lang => {
-        if (defaultLanguage === null)
-            defaultLanguage = lang;
+        if (defaultLanguage === null) defaultLanguage = lang;
 
         const opt = document.createElement("option");
         opt.innerText = lang[0].toUpperCase() + lang.substring(1);
@@ -269,9 +411,7 @@ public class Run {
             const isDuplicate = documentState.some(doc => doc.fileObj.name === file.name);
             if (!isDuplicate) {
                 documentState.push({
-                    fileObj: file,
-                    isUploaded: false,
-                    metadata: null
+                    fileObj: file, isUploaded: false, metadata: null
                 });
             }
         });
@@ -422,13 +562,11 @@ async function execute(code, language, requestDocuments, printOut) {
     try {
 
         const response = await fetch("/execute", {
-            method: "POST",
-            headers: {
+            method: "POST", headers: {
                 "X-CSRF-TOKEN": csrf.token,
 
                 "Content-Type": "application/json"
-            },
-            body: JSON.stringify(requestJSON)
+            }, body: JSON.stringify(requestJSON)
         });
 
         const responseJSON = await response.json();
@@ -466,6 +604,7 @@ let currentChatDescription = "";
 
 let selectedModelId = null;
 let eventDisplayer = null;
+let currentMessageId = "";
 
 async function renderModelsList() {
     selectedModelId = null;
@@ -498,8 +637,7 @@ async function renderModelsList() {
         }
     });
 
-    if (selectedModelId === null)
-        selectedModelId = models.models[0].id;
+    if (selectedModelId === null) selectedModelId = models.models[0].id;
 
     modelListDisplay.value = selectedModelId;
 }
@@ -539,8 +677,7 @@ async function initWebSocket() {
     }
 
     chatSocket = new StompJs.Client({
-        brokerURL: WEBSOCKET_URL,
-        reconnectDelay: 5000,
+        brokerURL: WEBSOCKET_URL, reconnectDelay: 5000,
 
         // Dynamically compute the header object using the resolved values
         connectHeaders: {
@@ -549,9 +686,7 @@ async function initWebSocket() {
 
         onConnect: function () {
 
-            console.log(
-                "WebSocket connected"
-            );
+            console.log("WebSocket connected");
 
             socketReady = true;
 
@@ -577,18 +712,13 @@ async function initWebSocket() {
 
         onDisconnect: function () {
 
-            console.log(
-                "WebSocket disconnected"
-            );
+            console.log("WebSocket disconnected");
 
             socketReady = false;
 
             document.getElementById('chat-send-btn').disabled = false;
 
-            setTimeout(
-                initWebSocket,
-                3000
-            );
+            setTimeout(initWebSocket, 3000);
         },
 
         onStompError: function (frame) {
@@ -596,9 +726,7 @@ async function initWebSocket() {
             console.log('Broker reported error: ' + frame.headers['message']);
             console.log('Additional details: ' + frame.body);
 
-            console.log(
-                "WebSocket disconnected"
-            );
+            console.log("WebSocket disconnected");
 
             document.getElementById('chat-send-btn').disabled = false;
 
@@ -607,10 +735,7 @@ async function initWebSocket() {
 
         onerror: function (error) {
 
-            console.error(
-                "WebSocket error:",
-                error
-            );
+            console.error("WebSocket error:", error);
 
             document.getElementById('chat-send-btn').disabled = false;
 
@@ -678,17 +803,12 @@ function generateUUID() {
         return crypto.randomUUID();
     }
 
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(
-        /[xy]/g,
-        function (c) {
-            const r = Math.random() * 16 | 0;
-            const v = c === 'x'
-                ? r
-                : (r & 0x3 | 0x8);
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+        const r = Math.random() * 16 | 0;
+        const v = c === 'x' ? r : (r & 0x3 | 0x8);
 
-            return v.toString(16);
-        }
-    );
+        return v.toString(16);
+    });
 }
 
 /**
@@ -732,11 +852,13 @@ async function chatInitiateSend() {
 
     makeChatEventVisible();
 
+    currentMessageId = generateUUID();
+
     // 4. Construct Payload and Send over WebSocket
     const payload = {
         query: message,
         chat_id: currentChatId,
-        message_id: generateUUID(),
+        message_id: currentMessageId,
         model_id: selectedModelId,
         documents: fileMetadata,
         tools: []
@@ -761,6 +883,21 @@ async function chatInitiateSend() {
         sendBtn.disabled = false;
         makeChatEventHidden();
     }
+}
+
+async function sendStopResponseRequest() {
+    const payload = {
+        chat_id: currentChatId,
+
+        message_id: currentMessageId
+    };
+
+
+    chatSocket.publish({
+        destination: stopResponseUrl,
+
+        body: JSON.stringify(payload)
+    });
 }
 
 function showChatArea() {
@@ -788,7 +925,7 @@ async function showChatWithId(chatId) {
         return;
     }
 
-    console.log("Showing chats");
+    console.log("Showing chats: " + chatId);
 
     currentChatId = chatId;
     chatHighlightActiveSidebarItem(chatId);
@@ -827,9 +964,7 @@ async function showChatWithId(chatId) {
 async function chatFetchHistories() {
     // New Chat Button
     document.getElementById('chat-new-btn').addEventListener('click', chatStartNew);
-
-    const listEl = document.getElementById('chat-history-list');
-
+    document.getElementById('chat-history-list');
     document.getElementById("chat-history-empty").classList.remove("hide");
     try {
 
@@ -872,21 +1007,16 @@ function addChatToHistory(description, chatId) {
     chatDeleteButton.className = "chat-delete-button";
     chatDeleteButton.innerText = '-';
 
-    chatDescription.onclick = () => showChatWithId(chatId);
-
     chatDeleteButton.addEventListener("click", event => {
         event.stopPropagation();
 
         displayModalAndAsk("You want to delete the chat?", async () => {
             try {
-                const response = await fetch(chatDeleteUrl + chatId,
-                    {
-                        method: "DELETE",
-                        headers: {
-                            "X-CSRF-TOKEN": csrf.token
-                        }
+                const response = await fetch(chatDeleteUrl + chatId, {
+                    method: "DELETE", headers: {
+                        "X-CSRF-TOKEN": csrf.token
                     }
-                );
+                });
 
                 if (response.status !== 200) {
                     console.log(response);
@@ -960,69 +1090,6 @@ function chatAppendMessage(role, text, documentNameIds = []) {
     if (!text) return;
     const container = document.getElementById('chat-messages-container');
 
-    /* const row = document.createElement('div');
-    row.className = `chat-message-row chat-${role}`; // 'chat-user' or 'chat-ai'
-
-    const subHolder = document.createElement("div");
-    subHolder.className = "chat-message-sub-holder";
-
-    if (documentNameIds && documentNameIds.length > 0) {
-        const filesList = document.createElement("div");
-
-        filesList.className = "chat-message-box-files-list";
-
-        documentNameIds.forEach(x => {
-            const fileName = x.document_name;
-
-            const holder = document.createElement("div");
-
-            holder.className = "chat-message-box-file";
-            holder.id = "chat-message-box-file";
-
-            const nameHolder = document.createElement("span");
-            nameHolder.id = "chat-message-box-file-label";
-            nameHolder.innerText = fileName;
-
-            const downloadButton = document.createElement("button");
-            downloadButton.className = "chat-box-download-file-btn";
-            downloadButton.innerText = `⭳`;
-
-            holder.appendChild(nameHolder);
-            holder.appendChild(downloadButton);
-
-            downloadButton.addEventListener("click", () => {
-                displayModalAndAsk("You want to download [" + fileName + "]?", async () => {
-
-                    try {
-                        const response = await fetch(documentDownloadUrl + documentId, {
-                            method: "GET",
-                        });
-
-                        if (!response.ok)
-                            throw new Error("Network response was not ok");
-                        await saveResponseAsFile(response, x.document_name);
-                    } catch (e) {
-                        console.log(e);
-                    }
-                });
-            });
-
-            filesList.appendChild(holder);
-        });
-
-        subHolder.appendChild(filesList);
-    }
-
-    const bubble = document.createElement('div');
-    bubble.className = 'chat-bubble';
-    bubble.innerText = text;
-
-    subHolder.appendChild(bubble);
-    row.appendChild(subHolder);
-
-    */
-
-
     const sender = role;
     const row = document.createElement('div');
     row.className = `department-user-chat-message-row department-user-chat-row-${sender}`; // sender must be 'user' or 'ai'
@@ -1047,8 +1114,7 @@ function chatAppendMessage(role, text, documentNameIds = []) {
             const downloadButton = document.createElement("button");
             downloadButton.className = "department-user-chat-download-btn"
             downloadButton.addEventListener("click", () => {
-                displayModalAndAsk("You want to download [" + att.document_name + "] ?",
-                    () => departmentUserChatDownload(att.document_name, att.document_id))
+                displayModalAndAsk("You want to download [" + att.document_name + "] ?", () => departmentUserChatDownload(att.document_name, att.document_id))
             });
             downloadButton.innerText = "Download";
 
@@ -1110,11 +1176,11 @@ function makeChatEventVisible() {
             <span id="chat-event-dynamic-text" class="chat-event-status-text">Initializing...</span>
         </div>
 
-        <!-- Action Button (e.g., Stop Generating)
-        <button id="chat-event-stop-btn" class="chat-event-action-btn">
+        <!-- Action Button (e.g., Stop Generating) -->
+        <button id="chat-event-stop-btn" class="chat-event-action-btn" onclick="sendStopResponseRequest()">
             <div class="chat-event-btn-indicator"></div>
             Stop
-        </button> -->
+        </button>
         </div>`;
 
     document.getElementById("chat-messages-container").appendChild(x);
@@ -1254,27 +1320,23 @@ async function renderRagDocuments() {
         deleteBtn.textContent = 'Remove';
         deleteBtn.addEventListener("click", (event) => {
             event.stopPropagation();
-            displayModalAndAsk("You want to delete [" + doc.document_name + "] from knowledge base ?",
-                () => removeRagDocument(doc.document_id, li));
+            displayModalAndAsk("You want to delete [" + doc.document_name + "] from knowledge base ?", () => removeRagDocument(doc.document_id, li));
         });
 
         li.onclick = () => {
-            displayModalAndAsk("You want to download [" + doc.document_name +
-                "]?", async () => {
-                    try {
-                        const response = await fetch(ragDocumentDownloadUrl + doc.document_id,
-                            {
-                                method: "GET",
-                            });
+            displayModalAndAsk("You want to download [" + doc.document_name + "]?", async () => {
+                try {
+                    const response = await fetch(ragDocumentDownloadUrl + doc.document_id, {
+                        method: "GET",
+                    });
 
-                        if (response.ok) {
-                            await saveResponseAsFile(response, doc.document_name);
-                        }
-                    } catch (e) {
-                        console.log(e);
+                    if (response.ok) {
+                        await saveResponseAsFile(response, doc.document_name);
                     }
+                } catch (e) {
+                    console.log(e);
                 }
-            );
+            });
         };
 
         li.appendChild(nameSpan);
@@ -1309,11 +1371,9 @@ async function handleRagUpload() {
     try {
         console.log("Uploading");
         const response = await fetch(ragDocumentUploadUrl, {
-            method: 'POST',
-            headers: {
+            method: 'POST', headers: {
                 "X-CSRF-TOKEN": csrf.token,
-            },
-            body: formData
+            }, body: formData
         });
 
         if (response.ok) {
@@ -1331,8 +1391,7 @@ async function removeRagDocument(id, holder) {
         console.log("Hello");
 
         const response = await fetch(ragDocumentDeleteUrl + id, {
-            method: "DELETE",
-            headers: {
+            method: "DELETE", headers: {
                 "X-CSRF-TOKEN": csrf.token,
             }
         });
@@ -1673,14 +1732,11 @@ function openChatWindow(userId) {
 
 // Extensible Action: Remove User
 async function removeUser(userId) {
-    const response = await fetch("/admin/deregister/" + userId,
-        {
-            method: "DELETE",
-            headers: {
-                "X-CSRF-TOKEN": csrf.token,
-            }
+    const response = await fetch("/admin/deregister/" + userId, {
+        method: "DELETE", headers: {
+            "X-CSRF-TOKEN": csrf.token,
         }
-    );
+    });
 
     if (response.ok) {
         departmentUsers = departmentUsers.filter(u => u.username !== userId);
@@ -1751,12 +1807,9 @@ form.addEventListener('submit', async (e) => {
     try {
         // 2. Send request to backend (Replace the URL with your actual endpoint)
         const response = await fetch(departmentRegisterUserUrl, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                "X-CSRF-TOKEN": csrf.token
-            },
-            body: JSON.stringify(data)
+            method: 'POST', headers: {
+                'Content-Type': 'application/json', "X-CSRF-TOKEN": csrf.token
+            }, body: JSON.stringify(data)
         });
 
         // 3. Handle response
@@ -1850,27 +1903,23 @@ async function renderDepartmentRagDocuments() {
         deleteBtn.textContent = 'Remove';
         deleteBtn.addEventListener("click", (event) => {
             event.stopPropagation();
-            displayModalAndAsk("You want to delete [" + doc.document_name + "] from knowledge base ?",
-                () => removeDepartmentRagDocument(doc.document_id, li));
+            displayModalAndAsk("You want to delete [" + doc.document_name + "] from knowledge base ?", () => removeDepartmentRagDocument(doc.document_id, li));
         });
 
         li.onclick = () => {
-            displayModalAndAsk("You want to download [" + doc.document_name +
-                "]?", async () => {
-                    try {
-                        const response = await fetch(departmentRagDocumentDownloadUrl + departmentCurrentName + "/" + doc.document_id,
-                            {
-                                method: "GET",
-                            });
+            displayModalAndAsk("You want to download [" + doc.document_name + "]?", async () => {
+                try {
+                    const response = await fetch(departmentRagDocumentDownloadUrl + departmentCurrentName + "/" + doc.document_id, {
+                        method: "GET",
+                    });
 
-                        if (response.ok) {
-                            await saveResponseAsFile(response, doc.document_name);
-                        }
-                    } catch (e) {
-                        console.log(e);
+                    if (response.ok) {
+                        await saveResponseAsFile(response, doc.document_name);
                     }
+                } catch (e) {
+                    console.log(e);
                 }
-            );
+            });
         };
 
         li.appendChild(nameSpan);
@@ -1905,11 +1954,9 @@ async function handleDepartmentRagUpload() {
     try {
         console.log("Uploading");
         const response = await fetch(departmentRagUploadUrl + departmentCurrentName, {
-            method: 'POST',
-            headers: {
+            method: 'POST', headers: {
                 "X-CSRF-TOKEN": csrf.token,
-            },
-            body: formData
+            }, body: formData
         });
 
         if (response.ok) {
@@ -1927,8 +1974,7 @@ async function removeDepartmentRagDocument(id, holder) {
         console.log("Hello");
 
         const response = await fetch(departmentRagDocumentDeleteUrl + departmentCurrentName + "/" + id, {
-            method: "DELETE",
-            headers: {
+            method: "DELETE", headers: {
                 "X-CSRF-TOKEN": csrf.token,
             }
         });
@@ -2069,8 +2115,7 @@ async function department_user_chat_renderContent(userId, chatId) {
                 const downloadButton = document.createElement("button");
                 downloadButton.className = "department-user-chat-download-btn"
                 downloadButton.addEventListener("click", () => {
-                    displayModalAndAsk("You want to download [" + att.document_name + "] ?",
-                        () => departmentUserChatDownload(att.document_name, att.document_id))
+                    displayModalAndAsk("You want to download [" + att.document_name + "] ?", () => departmentUserChatDownload(att.document_name, att.document_id))
                 });
                 downloadButton.innerText = "Download";
 
@@ -2125,8 +2170,7 @@ const departmentIssueNoticeUrl = "/admin/issuenotice/";
 async function departmentFetchNotices() {
     const response = await fetch(departmentFetchNoticesUrl + departmentCurrentName);
 
-    if (!response.ok)
-        throw new Error("Failed to fetch notices.");
+    if (!response.ok) throw new Error("Failed to fetch notices.");
     return (await response.json()).notices;
 }
 
@@ -2177,10 +2221,7 @@ function renderDepartmentNotices() {
         // Delete Event (Stop propagation to prevent triggering the view modal)
         deleteBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            displayModalAndAsk(
-                "Are you sure you want to delete the issued notice ?",
-                () => deleteDepartmentNotice(notice.notice_id)
-            );
+            displayModalAndAsk("Are you sure you want to delete the issued notice ?", () => deleteDepartmentNotice(notice.notice_id));
         });
 
         // View Event (Clicking the item row)
@@ -2196,18 +2237,13 @@ function renderDepartmentNotices() {
 
 // 2. Delete a notice
 async function deleteDepartmentNotice(id) {
-    const response = await fetch(
-        departmentDeleteNoticeUrl.replace("{department}", departmentCurrentName) + id,
-        {
-            method: "DELETE",
-            headers: {
-                "X-CSRF-TOKEN": csrf.token,
-            }
+    const response = await fetch(departmentDeleteNoticeUrl.replace("{department}", departmentCurrentName) + id, {
+        method: "DELETE", headers: {
+            "X-CSRF-TOKEN": csrf.token,
         }
-    );
+    });
 
-    if (!response.ok)
-        throw new Error("Failed to delete notice.");
+    if (!response.ok) throw new Error("Failed to delete notice.");
 
     departmentNotices = departmentNotices.filter(n => n.notice_id !== id);
 
@@ -2254,24 +2290,16 @@ departmentNoticeForm.addEventListener('submit', async (e) => {
     e.preventDefault();
 
     const newNotice = {
-        description: departmentNoticeInputDesc.value,
-        message: departmentNoticeInputMsg.value
+        description: departmentNoticeInputDesc.value, message: departmentNoticeInputMsg.value
     };
 
-    const response = await fetch(
-        departmentIssueNoticeUrl + departmentCurrentName,
-        {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                "X-CSRF-TOKEN": csrf.token
-            },
-            body: JSON.stringify(newNotice)
-        }
-    );
+    const response = await fetch(departmentIssueNoticeUrl + departmentCurrentName, {
+        method: 'POST', headers: {
+            'Content-Type': 'application/json', "X-CSRF-TOKEN": csrf.token
+        }, body: JSON.stringify(newNotice)
+    });
 
-    if (response.ok)
-        showDepartmentNotices();
+    if (response.ok) showDepartmentNotices();
 
     // Reset form and close modal
     departmentNoticeForm.reset();
@@ -2312,14 +2340,11 @@ async function showAllModelsDescription() {
 // Make deregister accessible globally but scoped to a specific action
 window.deregisterModel = function (modelId, modelName) {
     displayModalAndAsk("Are you sure you want to remove model [" + modelName + "] ?", async () => {
-        const response = await fetch(
-            modelDeregisterUrl + modelId,
-            {
-                method: "DELETE",
-                headers: {
-                    "X-CSRF-TOKEN": csrf.token
-                }
-            });
+        const response = await fetch(modelDeregisterUrl + modelId, {
+            method: "DELETE", headers: {
+                "X-CSRF-TOKEN": csrf.token
+            }
+        });
 
         if (response.ok) {
             // Filter out the model with the matching ID
@@ -2338,9 +2363,7 @@ function renderModelTable() {
         const tr = document.createElement('tr');
         tr.className = 'model-tr';
 
-        const defaultBadge = model.is_default
-            ? '<span class="model-badge-true">Yes</span>'
-            : '<span class="model-badge-false">No</span>';
+        const defaultBadge = model.is_default ? '<span class="model-badge-true">Yes</span>' : '<span class="model-badge-false">No</span>';
 
         tr.innerHTML = `
                 <td class="model-td">${model.model_id}</td>
@@ -2406,16 +2429,13 @@ modelForm.addEventListener('submit', async (e) => {
             handler_class: document.getElementById('model-input-handler').value
         };
 
-        const response = await fetch(modelRegisterUrl,
-            {
-                method: "POST",
-                headers: {
-                    "X-CSRF-TOKEN": csrf.token,
+        const response = await fetch(modelRegisterUrl, {
+            method: "POST", headers: {
+                "X-CSRF-TOKEN": csrf.token,
 
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(newModel)
-            });
+                "Content-Type": "application/json"
+            }, body: JSON.stringify(newModel)
+        });
 
         console.log(response);
 
@@ -2605,157 +2625,3 @@ const observer = new IntersectionObserver((entries) => {
 }, {threshold: 0.1}); // triggers when 10% of it is visible
 
 observer.observe(container);
-
-
-/*
-################################### Extra ####################################
- */
-
-
-// ==========================================
-// ###############################################################  UPLOAD FILES  #########################################################
-// ==========================================
-
-async function upload(files) {
-
-    if (csrf === null) {
-        await getCsrfToken();
-    }
-
-    const formData = new FormData();
-
-    files.forEach(file => {
-        console.log(`[System] Uploading ${file.name}...`);
-        formData.append("files", file);
-    });
-
-    try {
-        const response = await fetch("/upload", {
-            method: "POST",
-            headers: {
-                "X-CSRF-TOKEN": csrf.token,
-            },
-            body: formData
-        });
-
-        if (!response.ok) {
-            throw new Error("Upload failed");
-        }
-
-        const result = await response.json();
-        console.log(result);
-
-        return result;
-    } catch (error) {
-        console.error(error);
-        return null;
-    }
-}
-
-
-// ############################################################ Download ##############################################################
-
-async function saveResponseAsFile(response, fileName) {
-    try {
-
-        // 1. Convert response to a Blob
-        const blob = await response.blob();
-
-        // 2. Create a local object URL for the blob
-        const url = window.URL.createObjectURL(blob);
-
-        // 3. Create a temporary <a> element
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = fileName; // Set the desired file name here
-        document.body.appendChild(a);
-
-        // 4. Trigger the download
-        a.click();
-
-        // 5. Clean up
-        a.remove();
-        window.URL.revokeObjectURL(url);
-        return response.status;
-    } catch (e) {
-        console.log(e)
-    }
-}
-
-
-function encodeBase64(str) {
-    const bytes = new TextEncoder().encode(str);
-
-    let binary = "";
-    bytes.forEach(byte => {
-        binary += String.fromCharCode(byte);
-    });
-
-    return btoa(binary);
-}
-
-function decodeBase64(base64) {
-    const binary = atob(base64);
-
-    const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
-
-    return new TextDecoder().decode(bytes);
-}
-
-/*
-           Modal
- */
-/**
- * Displays a modal with a query and executes a callback if the user clicks OK.
- *
- * @param {string} query - The question or text to display to the user.
- * @param {function} callback - The function to execute if the user clicks 'OK'.
- */
-function displayModalAndAsk(query, callback) {
-    // Get modal elements
-    const overlay = document.getElementById('query-modal-overlay');
-    const textElement = document.getElementById('query-modal-text');
-    const btnOk = document.getElementById('query-modal-btn-ok');
-    const btnCancel = document.getElementById('query-modal-btn-cancel');
-
-    // Set the query text
-    textElement.textContent = query;
-
-    // Show the modal by removing the hidden class
-    overlay.classList.remove('query-modal-hidden');
-
-    // Helper function to hide modal and clean up listeners
-    function hideModal() {
-        overlay.classList.add('query-modal-hidden');
-        // Clear onclick handlers to prevent memory leaks or duplicate triggers
-        btnOk.onclick = null;
-        btnCancel.onclick = null;
-    }
-
-    // Attach event to OK button
-    btnOk.onclick = function () {
-        hideModal();
-        if (typeof callback === 'function') {
-            callback();
-        }
-    };
-
-    // Attach event to Cancel button
-    btnCancel.onclick = function () {
-        hideModal();
-    };
-}
-
-
-function formatDateTime(time) {
-    const date = new Date(time);
-
-    return date.toLocaleString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: true
-    });
-}

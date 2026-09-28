@@ -30,6 +30,8 @@ import java.util.List;
 @Service
 public class RagTool implements Tool {
     private static final String TOOL_NAME = "rag";
+    private static final String TOOL_DESCRIPTION = """
+            Retrieve data chunks from knowledge database (RAG).""";
     private static final String TOOL_USAGE_DESCRIPTION = """
             Tool "{name}":
             
@@ -56,7 +58,11 @@ public class RagTool implements Tool {
 
     private static final String DELETE_SUB_URL = "/delete";
 
-    private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
+    private final HttpClient httpClient = HttpClient
+            .newBuilder()
+            .version(HttpClient.Version.HTTP_1_1)
+            .connectTimeout(Duration.ofSeconds(2))
+            .build();
 
     private final ObjectMapper jsonParser = new ObjectMapper();
 
@@ -75,6 +81,11 @@ public class RagTool implements Tool {
     @Override
     public String getToolName() {
         return TOOL_NAME;
+    }
+
+    @Override
+    public String getDescription() {
+        return TOOL_DESCRIPTION;
     }
 
     @Override
@@ -104,8 +115,11 @@ public class RagTool implements Tool {
 
             HttpRequest httpRequest = HttpRequest
                     .newBuilder(URI.create(ragUrl + QUERY_SUB_URL))
-                    .version(HttpClient.Version.HTTP_1_1)
+
+                    .header("Content-Type", "application/json")
+
                     .POST(HttpRequest.BodyPublishers.ofString(ragRequestString))
+
                     .build();
 
             HttpResponse<String> httpResponse = httpClient
@@ -155,6 +169,10 @@ public class RagTool implements Tool {
                     .newBuilder(
                             URI.create(ragUrl + UPLOAD_SUB_URL)
                     )
+
+
+                    .header("Content-Type", "application/json")
+
                     .POST(
                             HttpRequest.BodyPublishers.ofString(requestString)
                     )
@@ -165,8 +183,11 @@ public class RagTool implements Tool {
                     HttpResponse.BodyHandlers.discarding()
             );
 
+            IO.println(httpResponse);
+
             return httpResponse.statusCode() == 200;
-        } catch (Exception _) {
+        } catch (Exception e) {
+            e.printStackTrace();
             return false;
         }
     }
@@ -182,6 +203,8 @@ public class RagTool implements Tool {
             HttpRequest httpRequest = HttpRequest
 
                     .newBuilder(URI.create(ragUrl + DELETE_SUB_URL))
+
+                    .header("Content-Type", "application/json")
 
                     .POST(
                             HttpRequest.BodyPublishers.ofString(deleteRequestString)

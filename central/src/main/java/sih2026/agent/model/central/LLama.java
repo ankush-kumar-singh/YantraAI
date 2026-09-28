@@ -13,6 +13,7 @@ package sih2026.agent.model.central;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import sih2026.agent.tools.ToolManager;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -27,7 +28,7 @@ public class LLama implements ModelCommunicator {
     }
 
     @Override
-    public String parseQueryToJsonString(Model.ModelConfig modelConfig, String prompt, Conversation conversation) throws Exception {
+    public String parseQueryToJsonString(Model.ModelConfig modelConfig, String prompt, Conversation conversation, ToolManager toolManager) throws Exception {
         List<Message> messages = new LinkedList<>();
 
         messages.add(new Message("system", prompt));
@@ -50,6 +51,11 @@ public class LLama implements ModelCommunicator {
         IO.println(jsonParser.writeValueAsString(llmQuery));
 
         return jsonParser.writeValueAsString(llmQuery);
+    }
+
+    @Override
+    public List<Header> getRequestHeaders() {
+        return List.of();
     }
 
     @Override

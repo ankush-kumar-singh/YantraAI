@@ -18,6 +18,8 @@ import java.util.List;
 public interface Tool {
     String getToolName();
 
+    String getDescription();
+
     String getUsageDescription();
 
     String getRunningDescription();
@@ -49,6 +51,16 @@ public interface Tool {
             documentIds.add(documentId);
         }
         return new RequestAndDocumentId(realRequest, documentIds);
+    }
+
+    record UsageParameterValue(String type, String description) {
+    }
+
+    record UsageParameter(UsageParameterValue document_ids, UsageParameterValue comments) {
+    }
+
+    record UsageDescription(String tool_name, String description, UsageParameter parameters,
+                            List<String> required_parameter_names) {
     }
 
     record RequestAndDocumentId(String request, List<String> documentIds) {

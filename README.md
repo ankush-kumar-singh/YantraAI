@@ -1,4 +1,4 @@
-# 🛡 AegisAI — Sovereign Multimodal AI Workbench
+# 🛡 YantraAI — Sovereign Multimodal AI Workbench
 
 > **"Sovereign Multimodal AI Workbench — Secure. Local. Intelligent."**
 
